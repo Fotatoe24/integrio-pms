@@ -3,8 +3,6 @@
 import React, { useMemo, useState } from "react";
 import { useOwnerData } from "./OwnerDataContext";
 import { formatCurrency } from "./ownerStyles";
-import { ROLE_COLORS } from "./ownerStyles";
-import { COMMISSION_PER_BOOKING } from "./types";
 import {
   OverviewMode,
   getWeekRange,
@@ -19,7 +17,7 @@ import {
 } from "./overviewHelpers";
 
 export default function OwnerOverviewPage() {
-  const { user, bookings, payments, expenseNotes, employees, properties } = useOwnerData();
+  const { bookings, payments, expenseNotes, employees, properties } = useOwnerData();
 
   const [overviewMode, setOverviewMode] = useState<OverviewMode>("week");
   const [periodOffset, setPeriodOffset] = useState(0);
@@ -64,33 +62,6 @@ export default function OwnerOverviewPage() {
   function shiftPeriod(delta: number) {
     setPeriodOffset((o) => o + delta);
   }
-
-  const leaderboard = useMemo(() => {
-    const people: { id: string; name: string; role: string }[] = [
-      ...(user ? [{ id: user.id, name: user.name, role: "owner" }] : []),
-      ...employees.filter((e) => e.status !== "revoked").map((e) => ({ id: e.id, name: e.name, role: e.role })),
-    ];
-
-    return people
-      .map((person) => {
-        const personBookings = bookings.filter((b) => b.bookedBy === person.id && b.status !== "CANCELLED");
-        const revenueGenerated = personBookings.reduce((sum, b) => {
-          const paid = (b.Payment || [])
-            .filter((p) => p.status === "PAID")
-            .reduce((s, p) => s + Number(p.amount), 0);
-          return sum + paid;
-        }, 0);
-        return {
-          person,
-          bookingsCount: personBookings.length,
-          revenueGenerated,
-          commission: personBookings.length * COMMISSION_PER_BOOKING,
-        };
-      })
-      .sort((a, b) => b.commission - a.commission);
-  }, [employees, bookings, user]);
-
-  const hasAttributedBookings = bookings.some((b) => !!b.bookedBy);
 
   return (
     <>
@@ -209,72 +180,6 @@ export default function OwnerOverviewPage() {
         </div>
       </div>
 
-      {/* Commission leaderboard */}
-      <div
-        style={{
-          background: "var(--brand-surface)",
-          borderRadius: 20,
-          boxShadow: "var(--shadow-s)",
-          border: "1px solid var(--brand-border)",
-          padding: "22px 24px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: "var(--brand-text)" }}>🏆 Commission leaderboard</div>
-          <span style={{ fontSize: 11, color: "var(--brand-text-muted)", fontWeight: 600 }}>
-            ₱{COMMISSION_PER_BOOKING} per booking handled
-          </span>
-        </div>
-
-        {!hasAttributedBookings && (
-          <p style={{ fontSize: 12, color: "var(--brand-text-muted)", marginBottom: 12 }}>
-            No bookings are attributed to an employee yet, so commissions can&apos;t be calculated. Make sure bookings
-            store which employee handled them.
-          </p>
-        )}
-
-        {leaderboard.length === 0 ? (
-          <p style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>No active employees yet.</p>
-        ) : (
-          leaderboard.map((entry, i) => (
-            <div
-              key={entry.person.id}
-              className="member-row-owner"
-              style={{ borderTop: i === 0 ? "none" : "1px solid var(--brand-border)" }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ width: 28, textAlign: "center", fontSize: 15, fontWeight: 800, color: "var(--brand-text-muted)" }}>
-                  {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
-                </div>
-                <div className="m-av-owner">{entry.person.name.charAt(0).toUpperCase()}</div>
-                <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--brand-text)", display: "flex", alignItems: "center", gap: 6 }}>
-                    {entry.person.name}
-                    <span
-                      style={{
-                        padding: "1px 8px",
-                        borderRadius: 999,
-                        fontSize: 10,
-                        fontWeight: 700,
-                        background: ROLE_COLORS[entry.person.role]?.bg,
-                        color: ROLE_COLORS[entry.person.role]?.color,
-                      }}
-                    >
-                      {entry.person.role}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 11, color: "var(--brand-text-muted)", fontWeight: 600 }}>
-                    {entry.bookingsCount} booking{entry.bookingsCount === 1 ? "" : "s"} · {formatCurrency(entry.revenueGenerated)} collected
-                  </div>
-                </div>
-              </div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "var(--brand-text)", whiteSpace: "nowrap" }}>
-                {formatCurrency(entry.commission)}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
     </>
   );
 }

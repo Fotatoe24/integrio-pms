@@ -107,6 +107,7 @@ const ADMIN_NAV: NavSection[] = [
       { href: "/admin", label: "Overview", icon: LayoutGrid },
       { href: "/admin/accounts", label: "Accounts", icon: Building2 },
       { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/commissions", label: "Commissions", icon: HandCoins },
     ],
   },
 ];

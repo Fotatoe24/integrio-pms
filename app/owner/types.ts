@@ -80,6 +80,5 @@ export interface ChecklistRow {
 }
 
 export const ROLES = ["booker", "auditor", "housekeeping"];
-export const COMMISSION_PER_BOOKING = 100;
 export const BOOKINGS_PER_PAGE = 8;
 export const PAYMENTS_PER_PAGE = 8;

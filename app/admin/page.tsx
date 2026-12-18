@@ -36,6 +36,9 @@ const ACTION_LABELS: Record<string, string> = {
   user_reactivated: "restored access for",
   role_changed: "changed the role of",
   password_reset: "reset the password of",
+  commission_rate: "changed the commission rate for",
+  commission_paid: "marked a commission paid for",
+  commission_unpaid: "unmarked a commission payment for",
 };
 
 export default function AdminOverviewPage() {
