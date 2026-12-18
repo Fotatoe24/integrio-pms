@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getCurrentUser, setCurrentUser } from "@/lib/session";
 import { homeRouteFor } from "@/lib/roles";
+import { AUTH_BACKGROUND } from "@/components/auth-styles";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -89,85 +90,26 @@ export default function ChangePasswordPage() {
     <div
       style={{
         minHeight: "100vh",
-        background: "var(--bg-2)",
+        background: AUTH_BACKGROUND,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
       <div style={{ width: "100%", maxWidth: 440, margin: "24px" }}>
-        {/* Logo */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            marginBottom: 32,
-            justifyContent: "center",
-          }}
-        >
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
-              background: "var(--brand-gradient)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
-              <rect
-                x="2"
-                y="2"
-                width="10"
-                height="10"
-                rx="2"
-                fill="white"
-                opacity="0.9"
-              />
-              <rect
-                x="16"
-                y="2"
-                width="10"
-                height="10"
-                rx="2"
-                fill="white"
-                opacity="0.5"
-              />
-              <rect
-                x="2"
-                y="16"
-                width="10"
-                height="10"
-                rx="2"
-                fill="white"
-                opacity="0.5"
-              />
-              <rect
-                x="16"
-                y="16"
-                width="10"
-                height="10"
-                rx="2"
-                fill="white"
-                opacity="0.9"
-              />
-            </svg>
-          </div>
-          <span style={{ fontSize: 16, fontWeight: 700, color: "var(--brand-text)" }}>
-            Integrio
-          </span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/darktrans.png"
+          alt="Integrio"
+          style={{ width: 180, height: "auto", margin: "0 auto 24px", display: "block" }}
+        />
 
         <div
           style={{
             background: "var(--brand-surface)",
-            borderRadius: 20,
-            boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-            padding: "36px 40px",
+            borderRadius: 16,
+            boxShadow: "0 24px 60px rgba(10, 20, 40, 0.35)",
+            padding: "32px clamp(20px, 6vw, 36px)",
           }}
         >
           <h1
@@ -289,7 +231,7 @@ export default function ChangePasswordPage() {
           style={{
             textAlign: "center",
             fontSize: 12,
-            color: "var(--brand-text-muted)",
+            color: "rgba(255,255,255,0.7)",
             marginTop: 24,
           }}
         >

@@ -754,6 +754,8 @@ export default function BookingsPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 12,
           marginBottom: 24,
         }}
       >

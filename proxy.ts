@@ -8,7 +8,6 @@ const PUBLIC_ROUTES = [
   "/signup",
   "/forgot-password",
   "/reset-password",
-  "/setup",
   "/verify",
   "/api/auth/login",
   "/api/auth/logout",
