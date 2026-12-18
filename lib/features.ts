@@ -6,11 +6,15 @@
 // refetch them or briefly show the wrong menu.
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { readCache, writeCache } from "@/lib/cache";
+import type { AccountFeature } from "@/lib/account-features";
 
 export interface AccountSettings {
   icalEnabled: boolean;
   /** Set by the platform admin; owners only see commissions when on. */
   commissionEnabled?: boolean;
+  /** Add-ons, also switched on by the platform admin only. */
+  posEnabled?: boolean;
+  banquetEnabled?: boolean;
   canEdit: boolean;
 }
 
@@ -79,11 +83,21 @@ export function useAccountSettings() {
     if (current) set({ ...current, icalEnabled });
   }, []);
 
+  // Every value is false until the settings are known, so nothing flashes in.
+  const flags: Record<AccountFeature, boolean> = {
+    ical: settings?.icalEnabled === true,
+    commission: settings?.commissionEnabled === true,
+    pos: settings?.posEnabled === true,
+    banquet: settings?.banquetEnabled === true,
+  };
+
   return {
     settings,
-    /** False until the account is known to use iCal, so iCal bits never flash in. */
-    icalEnabled: settings?.icalEnabled === true,
-    commissionEnabled: settings?.commissionEnabled === true,
+    icalEnabled: flags.ical,
+    commissionEnabled: flags.commission,
+    posEnabled: flags.pos,
+    banquetEnabled: flags.banquet,
+    isOn: (feature: AccountFeature) => flags[feature],
     setIcalEnabled,
   };
 }

@@ -1,6 +1,7 @@
 // Sidebar navigation for every role, in one place. AppShell shows the
 // section for the signed-in role and hides links the role can't open.
 import {
+  BookOpenText,
   Building2,
   CalendarDays,
   ChartColumn,
@@ -12,22 +13,25 @@ import {
   LayoutGrid,
   ListChecks,
   NotebookTabs,
+  PartyPopper,
   Receipt,
   RefreshCw,
   ScrollText,
   UserRound,
   Users,
+  UtensilsCrossed,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { normalizeRole } from "@/lib/roles";
+import type { AccountFeature } from "@/lib/account-features";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Only shown when the account has iCal sync switched on. */
-  ical?: boolean;
+  /** Only shown when this account feature is switched on. */
+  feature?: AccountFeature;
   /** Shows the red-flag count badge. */
   flags?: boolean;
 }
@@ -64,10 +68,18 @@ const OWNER_NAV: NavSection[] = [
     ],
   },
   {
+    title: "Add-ons",
+    items: [
+      { href: "/pos", label: "Restaurant POS", icon: UtensilsCrossed, feature: "pos" },
+      { href: "/pos/menu", label: "Menu", icon: BookOpenText, feature: "pos" },
+      { href: "/banquets", label: "Banquets", icon: PartyPopper, feature: "banquet" },
+    ],
+  },
+  {
     title: "Setup",
     items: [
       { href: "/dashboard/properties", label: "Units", icon: House },
-      { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, ical: true },
+      { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, feature: "ical" },
       { href: "/owner/checklist", label: "Checklist", icon: ClipboardCheck },
       { href: "/owner/employees", label: "Team", icon: Users },
       { href: "/owner/receivers", label: "Receivers", icon: UserRound },
@@ -83,7 +95,14 @@ const STAFF_NAV: NavSection[] = [
       { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/dashboard/guests", label: "Guests", icon: Users },
       { href: "/dashboard/properties", label: "Units", icon: House },
-      { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, ical: true },
+      { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, feature: "ical" },
+    ],
+  },
+  {
+    title: "Add-ons",
+    items: [
+      { href: "/pos", label: "Restaurant POS", icon: UtensilsCrossed, feature: "pos" },
+      { href: "/banquets", label: "Banquets", icon: PartyPopper, feature: "banquet" },
     ],
   },
 ];

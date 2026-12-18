@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, type TokenPayload } from "@/lib/auth";
 import { normalizeRole, type Role } from "@/lib/roles";
+import { ACCOUNT_FEATURES, FEATURE_KEYS, featureOn, type AccountFeature } from "@/lib/account-features";
 import { supabaseAdmin } from "@/lib/supabase-server";
 
 export async function getSession(req: NextRequest): Promise<TokenPayload | null> {
@@ -40,33 +41,44 @@ export async function getAccountOwnerId(userId: string): Promise<string> {
 }
 
 /**
- * Whether iCal / Airbnb sync is switched on for an owner account.
- * Defaults to true, including before the ical_enabled column exists.
+ * Whether a feature is switched on for an owner account. Falls back to the
+ * feature's default on any error, a missing column or a missing row.
  */
-export async function isIcalEnabled(ownerId: string | null | undefined): Promise<boolean> {
-  if (!ownerId) return true;
-  const { data, error } = await supabaseAdmin
-    .from("User")
-    .select("ical_enabled")
-    .eq("id", ownerId)
-    .maybeSingle();
-  if (error || !data) return true;
-  return data.ical_enabled !== false;
+export async function isFeatureEnabled(
+  ownerId: string | null | undefined,
+  feature: AccountFeature
+): Promise<boolean> {
+  const { column, defaultOn } = ACCOUNT_FEATURES[feature];
+  if (!ownerId) return defaultOn;
+  const { data, error } = await supabaseAdmin.from("User").select(column).eq("id", ownerId).maybeSingle();
+  if (error || !data) return defaultOn;
+  return featureOn(data as Record<string, unknown>, feature);
 }
 
 /**
- * Whether the platform admin has switched commissions on for an owner
- * account. Off by default, including before the column exists.
+ * Every feature switch for an owner account, from one query. Selects the
+ * whole row so a column that isn't there yet (migration not run) only
+ * falls back for that feature instead of failing the query.
  */
-export async function isCommissionEnabled(ownerId: string | null | undefined): Promise<boolean> {
-  if (!ownerId) return false;
-  const { data, error } = await supabaseAdmin
-    .from("User")
-    .select("commission_enabled")
-    .eq("id", ownerId)
-    .maybeSingle();
-  if (error || !data) return false;
-  return data.commission_enabled === true;
+export async function getAccountFeatures(
+  ownerId: string | null | undefined
+): Promise<Record<AccountFeature, boolean>> {
+  let row: Record<string, unknown> | null = null;
+  if (ownerId) {
+    const { data, error } = await supabaseAdmin.from("User").select("*").eq("id", ownerId).maybeSingle();
+    if (!error && data) row = data;
+  }
+  return Object.fromEntries(FEATURE_KEYS.map((f) => [f, featureOn(row, f)])) as Record<AccountFeature, boolean>;
+}
+
+/** Whether iCal / Airbnb sync is on for an account (default on). */
+export function isIcalEnabled(ownerId: string | null | undefined): Promise<boolean> {
+  return isFeatureEnabled(ownerId, "ical");
+}
+
+/** Whether the platform admin has switched commissions on (default off). */
+export function isCommissionEnabled(ownerId: string | null | undefined): Promise<boolean> {
+  return isFeatureEnabled(ownerId, "commission");
 }
 
 export async function logAdminAction(
@@ -132,4 +144,33 @@ export async function ownsProperty(ownerId: string, propertyId: string | null) {
     .eq("id", propertyId)
     .maybeSingle();
   return data?.owner_id === ownerId;
+}
+
+/**
+ * For add-on API routes: the caller's account when they're signed in, have
+ * one of `roles` (if given) and the feature is on for their account;
+ * otherwise a ready-to-return 401/403 response.
+ */
+export async function requireFeature(
+  req: NextRequest,
+  feature: AccountFeature,
+  roles?: Role[]
+): Promise<{ account: Account; error?: never } | { account?: never; error: NextResponse }> {
+  const account = await getAccount(req);
+  if (!account) return { error: notSignedIn() };
+  if (roles) {
+    const role = normalizeRole(account.role);
+    if (!role || !roles.includes(role)) {
+      return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+  }
+  if (!(await isFeatureEnabled(account.ownerId, feature))) {
+    return {
+      error: NextResponse.json(
+        { error: `${ACCOUNT_FEATURES[feature].label} is turned off for this account.` },
+        { status: 403 }
+      ),
+    };
+  }
+  return { account };
 }

@@ -77,6 +77,14 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/dashboard/reports": OWNERS,
   "/dashboard/bookings": [...OWNERS, "HOUSEKEEPING", "BOOKER", "STAFF"],
   "/dashboard/calendar": [...OWNERS, "HOUSEKEEPING", "BOOKER", "STAFF"],
+  // Add-ons (also need the account feature switched on; API routes check it).
+  "/pos": [...OWNERS, "BOOKER", "STAFF"],
+  "/api/pos": [...OWNERS, "BOOKER", "STAFF"],
+  "/pos/menu": OWNERS,
+  "/api/pos/menu": OWNERS,
+  "/banquets": [...OWNERS, "BOOKER", "STAFF"],
+  "/api/banquets": [...OWNERS, "BOOKER", "STAFF"],
+  "/api/banquets/venues": OWNERS,
   // Account-wide settings (iCal) belong to owners; everyone has /profile.
   "/settings": OWNERS,
 };

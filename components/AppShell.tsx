@@ -36,8 +36,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const user = useCurrentUser();
   const { resolvedTheme, setTheme } = useTheme();
-  // iCal links appear only once the account is known to use it.
-  const { icalEnabled: showIcal } = useAccountSettings();
+  // Feature links (iCal, add-ons) appear only once the account is known to have them.
+  const { isOn } = useAccountSettings();
   const [open, setOpen] = useState(false);
   const flagCount = useRedFlagCount(isOwnerRole(user?.role));
 
@@ -61,7 +61,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     .map((s) => ({
       ...s,
       items: s.items.filter(
-        (i) => canAccess(user?.role, i.href) && (showIcal || !i.ical)
+        (i) => canAccess(user?.role, i.href) && (!i.feature || isOn(i.feature))
       ),
     }))
     .filter((s) => s.items.length > 0);

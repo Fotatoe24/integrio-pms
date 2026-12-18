@@ -2,7 +2,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { logAdminAction, requireApiRole } from "@/lib/server-session";
+import { ACCOUNT_FEATURES, type AccountFeature } from "@/lib/account-features";
 import { isAccountOwner, publicUser } from "../shared";
+
+/** Admin actions that flip an account feature. */
+const FEATURE_ACTIONS: Record<string, AccountFeature> = {
+  set_ical: "ical",
+  set_commission: "commission",
+  set_pos: "pos",
+  set_banquet: "banquet",
+};
 
 export async function GET(req: NextRequest) {
   const auth = await requireApiRole(req, ["SUPER_ADMIN"]);
@@ -43,30 +52,26 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Account not found" }, { status: 404 });
   }
 
+  const feature = FEATURE_ACTIONS[action as string];
   let update: Record<string, unknown>;
   if (action === "suspend") update = { status: "suspended" };
   else if (action === "reactivate") update = { status: "active" };
-  else if (action === "set_ical" && typeof value === "boolean") update = { ical_enabled: value };
-  else if (action === "set_commission" && typeof value === "boolean") update = { commission_enabled: value };
+  else if (feature && typeof value === "boolean") update = { [ACCOUNT_FEATURES[feature].column]: value };
   else return NextResponse.json({ error: "Unknown action" }, { status: 400 });
 
   const { error } = await supabaseAdmin.from("User").update(update).eq("id", id);
   if (error) {
-    const missing = /commission_enabled/.test(error.message);
+    const missing = !!feature && error.message.includes(ACCOUNT_FEATURES[feature].column);
     return NextResponse.json(
-      { error: missing ? "Run db/migrations/20261220_commissions.sql in Supabase first." : error.message },
+      { error: missing ? `Run ${ACCOUNT_FEATURES[feature].migration} in Supabase first.` : error.message },
       { status: missing ? 400 : 500 }
     );
   }
 
-  await logAdminAction(
-    auth.session,
-    action === "set_ical"
-      ? value ? "ical_on" : "ical_off"
-      : action === "set_commission"
-      ? value ? "commission_on" : "commission_off"
-      : action,
-    { id: owner.id, name: owner.name }
-  );
+  // e.g. ical_on, commission_off, pos_on, banquet_off
+  await logAdminAction(auth.session, feature ? `${feature}_${value ? "on" : "off"}` : action, {
+    id: owner.id,
+    name: owner.name,
+  });
   return NextResponse.json({ success: true });
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { roleLabel } from "@/lib/roles";
+import { ACCOUNT_FEATURES, type AccountFeature } from "@/lib/account-features";
 import { cn } from "@/lib/utils";
 import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill, Switch } from "../ui";
 
@@ -15,12 +16,20 @@ interface Person {
   createdAt: string | null;
 }
 
-interface Account extends Person {
-  ical_enabled: boolean;
-  commission_enabled: boolean;
+type FeatureField = "ical_enabled" | "commission_enabled" | "pos_enabled" | "banquet_enabled";
+
+interface Account extends Person, Record<FeatureField, boolean> {
   staff: Person[];
   propertyCount: number;
 }
+
+/** One switch column per account feature, in display order. */
+const FEATURE_SWITCHES: { feature: AccountFeature; field: FeatureField; action: string; label: string }[] = [
+  { feature: "ical", field: "ical_enabled", action: "set_ical", label: "iCal" },
+  { feature: "commission", field: "commission_enabled", action: "set_commission", label: "Commission" },
+  { feature: "pos", field: "pos_enabled", action: "set_pos", label: "POS" },
+  { feature: "banquet", field: "banquet_enabled", action: "set_banquet", label: "Banquets" },
+];
 
 export default function AdminAccountsPage() {
   // Start from the cached list (this page only renders in the browser).
@@ -55,14 +64,13 @@ export default function AdminAccountsPage() {
         method: "PATCH",
         body: JSON.stringify({ id: account.id, action, value }),
       });
+      const sw = FEATURE_SWITCHES.find((f) => f.action === action);
       setAccounts((prev) =>
         prev?.map((a) =>
           a.id !== account.id
             ? a
-            : action === "set_ical"
-            ? { ...a, ical_enabled: !!value }
-            : action === "set_commission"
-            ? { ...a, commission_enabled: !!value }
+            : sw
+            ? { ...a, [sw.field]: !!value }
             : { ...a, status: action === "suspend" ? "suspended" : "active" }
         ) ?? null
       );
@@ -94,13 +102,15 @@ export default function AdminAccountsPage() {
       </label>
 
       <Card className="overflow-hidden">
-        <div className="hidden grid-cols-[1fr_70px_90px_110px_70px_110px_130px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] md:grid">
+        {/* Table layout on wide screens; below xl each account is a card. */}
+        <div className="hidden xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(4,84px)_104px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] xl:grid">
           <span>Account</span>
           <span>Staff</span>
           <span>Units</span>
           <span>Status</span>
-          <span>iCal</span>
-          <span>Commission</span>
+          {FEATURE_SWITCHES.map((f) => (
+            <span key={f.feature}>{f.label}</span>
+          ))}
           <span className="text-right">Actions</span>
         </div>
 
@@ -120,12 +130,12 @@ export default function AdminAccountsPage() {
               const open = openId === a.id;
               return (
                 <li key={a.id}>
-                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 md:grid-cols-[1fr_70px_90px_110px_70px_110px_130px]">
+                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 sm:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(4,84px)_104px]">
                     <button
                       type="button"
                       onClick={() => setOpenId(open ? null : a.id)}
                       aria-expanded={open}
-                      className="col-span-2 flex min-w-0 items-center gap-2 text-left md:col-span-1"
+                      className="col-span-2 flex min-w-0 items-center gap-2 text-left sm:col-span-4 xl:col-span-1"
                     >
                       <ChevronDown
                         size={16}
@@ -138,28 +148,21 @@ export default function AdminAccountsPage() {
                         </span>
                       </span>
                     </button>
-                    <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Staff </span>{a.staff.length}</span>
-                    <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Units </span>{a.propertyCount}</span>
-                    <span><StatusPill status={a.status} /></span>
-                    <span className="flex items-center gap-2">
-                      <span className="text-sm text-[var(--brand-text-muted)] md:hidden">iCal</span>
-                      <Switch
-                        checked={a.ical_enabled}
-                        disabled={busyId === a.id}
-                        label={`iCal sync for ${a.name}`}
-                        onChange={() => act(a, "set_ical", !a.ical_enabled)}
-                      />
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className="text-sm text-[var(--brand-text-muted)] md:hidden">Commission</span>
-                      <Switch
-                        checked={a.commission_enabled}
-                        disabled={busyId === a.id}
-                        label={`Commissions for ${a.name}`}
-                        onChange={() => act(a, "set_commission", !a.commission_enabled)}
-                      />
-                    </span>
-                    <span className="col-span-2 text-right md:col-span-1">
+                    <span className="text-sm"><span className="xl:hidden text-[var(--brand-text-muted)]">Staff </span>{a.staff.length}</span>
+                    <span className="text-sm"><span className="xl:hidden text-[var(--brand-text-muted)]">Units </span>{a.propertyCount}</span>
+                    <span className="sm:col-span-2 xl:col-span-1"><StatusPill status={a.status} /></span>
+                    {FEATURE_SWITCHES.map((f) => (
+                      <span key={f.feature} className="flex items-center gap-2">
+                        <span className="text-sm text-[var(--brand-text-muted)] xl:hidden">{f.label}</span>
+                        <Switch
+                          checked={a[f.field]}
+                          disabled={busyId === a.id}
+                          label={`${ACCOUNT_FEATURES[f.feature].label} for ${a.name}`}
+                          onChange={() => act(a, f.action, !a[f.field])}
+                        />
+                      </span>
+                    ))}
+                    <span className="col-span-2 text-right sm:col-span-4 xl:col-span-1">
                       {a.status === "suspended" ? (
                         <button
                           type="button"

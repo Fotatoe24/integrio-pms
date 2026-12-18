@@ -1,5 +1,6 @@
 // Helpers shared by the /api/admin routes.
 import { normalizeRole, OWNER_ROLES } from "@/lib/roles";
+import { featureOn } from "@/lib/account-features";
 
 /** Raw role values that mark the head of a business account. */
 export function isAccountOwner(u: { id: string; role: string; owner_id: string | null }) {
@@ -19,7 +20,9 @@ export function publicUser(u: Record<string, unknown>) {
     status: (u.status as string | null) ?? "active",
     owner_id: (u.owner_id as string | null) ?? null,
     createdAt: (u.createdAt as string | null) ?? null,
-    ical_enabled: u.ical_enabled !== false,
-    commission_enabled: u.commission_enabled === true,
+    ical_enabled: featureOn(u, "ical"),
+    commission_enabled: featureOn(u, "commission"),
+    pos_enabled: featureOn(u, "pos"),
+    banquet_enabled: featureOn(u, "banquet"),
   };
 }

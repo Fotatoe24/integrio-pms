@@ -38,6 +38,10 @@ const ACTION_LABELS: Record<string, string> = {
   password_reset: "reset the password of",
   commission_on: "turned commissions on for",
   commission_off: "turned commissions off for",
+  pos_on: "turned Restaurant POS on for",
+  pos_off: "turned Restaurant POS off for",
+  banquet_on: "turned Banquets on for",
+  banquet_off: "turned Banquets off for",
 };
 
 export default function AdminOverviewPage() {

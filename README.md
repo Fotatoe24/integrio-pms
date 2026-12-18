@@ -34,6 +34,7 @@ editor, in filename order. All of them are safe to run again.
 | `20261218_platform_admin_and_ical_toggle.sql` | `SUPER_ADMIN` role, per-account iCal switch, admin audit log |
 | `20261219_user_profile.sql` | Profile photo, phone, avatar colour, theme; public `avatars` storage bucket |
 | `20261220_commissions.sql` | Per-account commissions switch (off by default) |
+| `20261221_pos_and_banquets.sql` | Restaurant POS and Banquets switches (off by default) and their tables: `PosMenuItem`, `PosOrder`, `PosOrderItem`, `BanquetVenue`, `BanquetEvent`, `BanquetPayment` |
 
 ## Creating accounts
 
@@ -71,6 +72,13 @@ The platform admin switches features on or off per account on
 | --- | --- | --- | --- |
 | iCal sync | `ical_enabled` | on | Calendar import/export and the iCal menu item. Owners can also change it in Settings. |
 | Commissions | `commission_enabled` | off | The owner sees their own team's commission leaderboard (₱100 per booking) on the owner overview. |
+| Restaurant POS | `pos_enabled` | off | `/pos` for owners, bookers and staff: take orders, open tabs, charge, void, link an order to an in-house stay. Owners manage the menu on `/pos/menu`. |
+| Banquets | `banquet_enabled` | off | `/banquets` for owners, bookers and staff: function-room events, deposits and payments, with no double-booking of a venue. Owners manage venues and can delete events and payments. |
+
+Only the platform admin can switch Restaurant POS and Banquets; owners can't.
+When a feature is off, its menu items are hidden, its pages show a notice and
+its API routes return 403. All feature definitions live in
+`lib/account-features.ts`; add a new one there and every layer picks it up.
 
 **Privacy rule:** the platform admin manages switches, accounts and users. It
 never sees an account's earnings, commissions or other private business data.
@@ -89,8 +97,13 @@ bucket, max 1 MB), avatar colour, theme and password change.
 
 - `lib/auth.ts`: server-only password hashing and JWT
 - `lib/session.ts`: browser session helpers (`useCurrentUser`, `logout`, …)
-- `lib/server-session.ts`: API-route helpers (`requireApiRole`, `isIcalEnabled`, …)
-- `lib/features.ts`: account feature switches (iCal, commissions)
+- `lib/server-session.ts`: API-route helpers (`requireApiRole`, `requireFeature`, `isFeatureEnabled`, …)
+- `lib/account-features.ts`: the list of account features (column, label,
+  default, migration), shared by the client, the API and the admin page
+- `lib/features.ts`: `useAccountSettings()`, the client side of the feature
+  switches (`isOn(feature)`)
+- `lib/addon-server.ts`: shared helpers for the POS and Banquets API routes
+  (input parsing, money, receivers, Manila dates, missing-migration errors)
 - `lib/roles.ts`: role names, `normalizeRole`, which roles may open which paths
 - `lib/cache.ts`: per-user client cache (memory + sessionStorage, cleared on
   logout) used for stale-while-revalidate dashboard loading
@@ -99,4 +112,7 @@ bucket, max 1 MB), avatar colour, theme and password change.
 - `components/AppShell.tsx` + `components/app-nav.ts`: the shared sidebar
   layout and each role's menu
 - `components/Avatar.tsx`: profile photo or initials
+- `components/addon-ui.tsx`: building blocks for the add-on pages
+  (`AddonPage` with its turned-off notice, cards, stats, pills, modal,
+  `formatPeso`)
 - `app/globals.css`: colour tokens (navy + teal); use the tokens, not hex values
