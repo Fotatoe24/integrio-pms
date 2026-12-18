@@ -108,6 +108,18 @@ function parseMonth(param: string | null) {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
 }
+/** Sunday of the week holding YYYY-MM-DD (or today). */
+function parseWeek(param: string | null) {
+  const m = param?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay());
+  return d.getTime();
+}
+const dateParam = (ts: number) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const monthParam = (ts: number) => {
   const d = new Date(ts);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -154,7 +166,9 @@ export default function UnitCalendar({ bookingsHref = "/dashboard/bookings" }: {
 function Calendar({ bookingsHref }: { bookingsHref: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const view: "month" | "week" = searchParams.get("view") === "week" ? "week" : "month";
   const month = parseMonth(searchParams.get("month"));
+  const week = parseWeek(searchParams.get("week"));
 
   const [data, setData] = useState(() => dashboardCached("calendar") ?? null);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
@@ -228,17 +242,18 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
   const activeFilters =
     hiddenStays.length + hiddenPlatforms.length + (payment !== "all" ? 1 : 0) + (showCleaning ? 0 : 1);
 
-  // Days of the month on screen.
+  // Days on screen: the whole month, or one Sunday-to-Saturday week.
   const days = useMemo(() => {
-    const d = new Date(month);
-    const count = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const start = view === "week" ? week : month;
+    const d = new Date(start);
+    const count = view === "week" ? 7 : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const today = dayStart(now);
     return Array.from({ length: count }, (_, i) => {
-      const ts = addDays(month, i);
+      const ts = addDays(start, i);
       const dow = new Date(ts).getDay();
       return { ts, dow, peak: dow === 5 || dow === 6 || dow === 0, today: ts === today };
     });
-  }, [month, now]);
+  }, [view, week, month, now]);
   const first = days[0].ts;
   const last = days[days.length - 1].ts;
   const colOf = (ts: number) => Math.round((dayStart(ts) - first) / DAY_MS);
@@ -246,13 +261,31 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
   // Open with today near the left edge, like a booking board.
   const gridRef = useRef<HTMLDivElement>(null);
   const hasData = !!data;
+  // In week view the seven days share the grid's width (at least 90px each).
+  const [weekCol, setWeekCol] = useState<number | null>(null);
   useEffect(() => {
     const wrap = gridRef.current;
     if (!wrap) return;
     const todayEl = wrap.querySelector<HTMLElement>(".ec-dh.today");
     const corner = wrap.querySelector<HTMLElement>(".ec-corner");
-    wrap.scrollLeft = todayEl && corner ? Math.max(0, todayEl.offsetLeft - corner.offsetWidth - todayEl.offsetWidth * 2) : 0;
-  }, [month, hasData]);
+    const lead = view === "week" ? 1 : 2; // days to keep visible before today
+    wrap.scrollLeft = todayEl && corner ? Math.max(0, todayEl.offsetLeft - corner.offsetWidth - todayEl.offsetWidth * lead) : 0;
+  }, [view, first, hasData, weekCol]);
+
+
+  useEffect(() => {
+    const wrap = gridRef.current;
+    if (!wrap || view !== "week") return;
+    const measure = () => {
+      const corner = wrap.querySelector<HTMLElement>(".ec-corner");
+      const free = wrap.clientWidth - (corner?.offsetWidth ?? 190);
+      setWeekCol(Math.max(90, Math.floor(free / 7)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [view, hasData]);
 
   const shownUnits = units.filter((u) => u.name.toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -295,17 +328,34 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
     return items;
   }
 
-  function goMonth(ts: number) {
+  /** Shows the month or week holding ts, and keeps it in the URL. */
+  function goTo(nextView: "month" | "week", ts: number) {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("month", monthParam(ts));
+    if (nextView === "week") {
+      params.set("view", "week");
+      params.set("week", dateParam(parseWeek(dateParam(ts))));
+      params.delete("month");
+    } else {
+      params.delete("view");
+      params.delete("week");
+      params.set("month", monthParam(ts));
+    }
     // The native History API keeps useSearchParams in sync without a
     // server round trip (and works when the page opened with ?month=).
     window.history.replaceState(null, "", `${pathname}?${params}`);
   }
-  const shiftMonth = (n: number) => {
+  function shift(n: number) {
+    if (view === "week") return goTo("week", addDays(week, n * 7));
     const d = new Date(month);
-    goMonth(new Date(d.getFullYear(), d.getMonth() + n, 1).getTime());
-  };
+    goTo("month", new Date(d.getFullYear(), d.getMonth() + n, 1).getTime());
+  }
+  function switchView(next: "month" | "week") {
+    if (next === view) return;
+    if (next === "month") return goTo("month", week);
+    // Into week view: this week if today is in the month on screen, else its first week.
+    const sameMonth = monthParam(month) === monthParam(now);
+    goTo("week", sameMonth ? now : month);
+  }
 
   function exportCsv() {
     const rows = visible
@@ -335,7 +385,7 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
     const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `calendar-${monthParam(month)}.csv`;
+    a.download = view === "week" ? `calendar-week-${dateParam(week)}.csv` : `calendar-${monthParam(month)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -361,10 +411,27 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
     );
   }
 
-  const monthLabel = new Date(month).toLocaleDateString("en-PH", { month: "long", year: "numeric" });
+  const periodLabel =
+    view === "week"
+      ? (() => {
+          // "Dec 13 – 19, 2026", "Dec 27 – Jan 2, 2027" or "Dec 28, 2026 – Jan 3, 2027"
+          const a = new Date(first);
+          const b = new Date(last);
+          const mon = (d: Date) => d.toLocaleDateString("en-PH", { month: "short" });
+          if (a.getFullYear() !== b.getFullYear()) {
+            return `${mon(a)} ${a.getDate()}, ${a.getFullYear()} – ${mon(b)} ${b.getDate()}, ${b.getFullYear()}`;
+          }
+          const right = a.getMonth() === b.getMonth() ? `${b.getDate()}` : `${mon(b)} ${b.getDate()}`;
+          return `${mon(a)} ${a.getDate()} – ${right}, ${b.getFullYear()}`;
+        })()
+      : new Date(month).toLocaleDateString("en-PH", { month: "long", year: "numeric" });
+  const unit = view === "week" ? "week" : "month";
 
   return (
-    <div className="ec">
+    <div
+      className={`ec${view === "week" ? " week" : ""}`}
+      style={view === "week" && weekCol ? ({ "--ec-col": `${weekCol}px` } as React.CSSProperties) : undefined}
+    >
       {/* Header */}
       <div className="ec-head">
         <div>
@@ -442,14 +509,23 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
               </div>
             )}
           </div>
-          <button className="ec-nav" onClick={() => shiftMonth(-1)} aria-label="Previous month">
-            <ChevronLeft size={16} />
-          </button>
-          <span className="ec-month">{monthLabel}</span>
-          <button className="ec-nav" onClick={() => shiftMonth(1)} aria-label="Next month">
-            <ChevronRight size={16} />
-          </button>
-          <button className="ec-btn" onClick={() => goMonth(parseMonth(null))}>
+          <div className="ec-view" role="group" aria-label="Calendar view">
+            {(["month", "week"] as const).map((v) => (
+              <button key={v} className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => switchView(v)}>
+                {v === "month" ? "Month" : "Week"}
+              </button>
+            ))}
+          </div>
+          <div className="ec-pnav">
+            <button className="ec-nav" onClick={() => shift(-1)} aria-label={`Previous ${unit}`}>
+              <ChevronLeft size={16} />
+            </button>
+            <span className="ec-month">{periodLabel}</span>
+            <button className="ec-nav" onClick={() => shift(1)} aria-label={`Next ${unit}`}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          <button className="ec-btn" onClick={() => goTo(view, now)}>
             Today
           </button>
           <button className="ec-btn" onClick={exportCsv}>
@@ -526,8 +602,8 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
                   <div className="ec-unit" style={{ minHeight: height }}>
                     <div className="name">{u.name}</div>
                     <div className="chips">
-                      <span title="Day stays this month">☀️ {dayCount}</span>
-                      <span title="Night and long stays this month">🌙 {nightCount}</span>
+                      <span title={`Day stays this ${unit}`}>☀️ {dayCount}</span>
+                      <span title={`Night and long stays this ${unit}`}>🌙 {nightCount}</span>
                       <span className={`state${isOccupied ? " occ" : ""}`}>{isOccupied ? "Occupied" : "Free now"}</span>
                     </div>
                   </div>
@@ -744,6 +820,15 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
         .ec-nav { width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:10px; border:1px solid var(--line-2); background:var(--card); color:var(--brand-text); cursor:pointer; }
         .ec-nav:hover { border-color:var(--teal); }
         .ec-month { font-weight:800; font-size:15px; min-width:136px; text-align:center; }
+        .ec-pnav { display:inline-flex; align-items:center; gap:8px; }
+        @media (max-width: 640px) { .ec-month { min-width:0; flex:1; } .ec-pnav { flex:1 1 100%; justify-content:space-between; order:-1; } }
+        .ec-view { display:inline-flex; height:36px; padding:3px; border:1px solid var(--line-2); border-radius:10px; background:var(--card); }
+        .ec-view button { border:0; background:transparent; color:var(--brand-text-muted); font-size:12.5px; font-weight:700; padding:0 12px; border-radius:7px; cursor:pointer; }
+        .ec-view button.on { background:var(--teal); color:#fff; }
+        .ec.week .ec-dh .dow { font-size:10.5px; }
+        .ec.week .ec-dh .num { font-size:17px; }
+        .ec.week .ec-card .l1 { font-size:12.5px; }
+        .ec.week .ec-card .l2 { font-size:11px; }
         .ec-loaded { font-size:11.5px; color:var(--brand-text-muted); }
         .ec-pop-wrap { position:relative; }
         .ec-pop { position:absolute; z-index:40; top:42px; left:0; width:250px; background:var(--card); border:1px solid var(--line-2); border-radius:12px; box-shadow:var(--shadow); padding:12px 14px; }
