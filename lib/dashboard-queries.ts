@@ -82,14 +82,23 @@ const queries = {
 
   async calendar(ownerId: string) {
     const ids = await propertyIds(ownerId);
-    const [properties, bookings] = await Promise.all([
+    const [properties, bookings, cleaning] = await Promise.all([
       supabaseAdmin.from("Property").select("id, name").eq("owner_id", ownerId).order("name"),
       supabaseAdmin
         .from("Booking")
-        .select("id, propertyId, guestName, checkIn, checkOut, checkInTime, checkOutTime, stayType, status")
+        .select(
+          "id, propertyId, guestName, guestCount, checkIn, checkOut, checkInTime, checkOutTime, stayType, status, platform, source, totalFee, Payment(amount, status)"
+        )
         .in("propertyId", ids),
+      // When each unit was last cleaned, to mark checkouts as cleaned or due.
+      supabaseAdmin.from("UnitCleaningStatus").select("propertyId, last_cleaned_at").in("propertyId", ids),
     ]);
-    return { properties: rows(properties), bookings: rows(bookings) };
+    return {
+      properties: rows(properties),
+      bookings: rows(bookings),
+      // Optional extra: the calendar still works without it.
+      cleaning: (cleaning.data ?? []) as { propertyId: string; last_cleaned_at: string | null }[],
+    };
   },
 
   async guests(ownerId: string) {
