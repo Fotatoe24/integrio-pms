@@ -5,6 +5,7 @@ import { isOwnerRole, OWNER_ROLES } from "@/lib/roles";
 import {
   getAccountOwnerId,
   getSession,
+  isCommissionEnabled,
   isIcalEnabled,
   requireApiRole,
 } from "@/lib/server-session";
@@ -15,8 +16,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
   const ownerId = await getAccountOwnerId(session.id);
+  const [icalEnabled, commissionEnabled] = await Promise.all([
+    isIcalEnabled(ownerId),
+    isCommissionEnabled(ownerId),
+  ]);
   return NextResponse.json({
-    icalEnabled: await isIcalEnabled(ownerId),
+    icalEnabled,
+    // Switched on or off by the platform admin only.
+    commissionEnabled,
     canEdit: isOwnerRole(session.role),
   });
 }

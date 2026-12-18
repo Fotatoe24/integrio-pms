@@ -47,16 +47,25 @@ export async function PATCH(req: NextRequest) {
   if (action === "suspend") update = { status: "suspended" };
   else if (action === "reactivate") update = { status: "active" };
   else if (action === "set_ical" && typeof value === "boolean") update = { ical_enabled: value };
+  else if (action === "set_commission" && typeof value === "boolean") update = { commission_enabled: value };
   else return NextResponse.json({ error: "Unknown action" }, { status: 400 });
 
   const { error } = await supabaseAdmin.from("User").update(update).eq("id", id);
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const missing = /commission_enabled/.test(error.message);
+    return NextResponse.json(
+      { error: missing ? "Run db/migrations/20261220_commissions.sql in Supabase first." : error.message },
+      { status: missing ? 400 : 500 }
+    );
   }
 
   await logAdminAction(
     auth.session,
-    action === "set_ical" ? (value ? "ical_on" : "ical_off") : action,
+    action === "set_ical"
+      ? value ? "ical_on" : "ical_off"
+      : action === "set_commission"
+      ? value ? "commission_on" : "commission_off"
+      : action,
     { id: owner.id, name: owner.name }
   );
   return NextResponse.json({ success: true });

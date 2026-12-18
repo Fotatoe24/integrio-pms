@@ -54,6 +54,21 @@ export async function isIcalEnabled(ownerId: string | null | undefined): Promise
   return data.ical_enabled !== false;
 }
 
+/**
+ * Whether the platform admin has switched commissions on for an owner
+ * account. Off by default, including before the column exists.
+ */
+export async function isCommissionEnabled(ownerId: string | null | undefined): Promise<boolean> {
+  if (!ownerId) return false;
+  const { data, error } = await supabaseAdmin
+    .from("User")
+    .select("commission_enabled")
+    .eq("id", ownerId)
+    .maybeSingle();
+  if (error || !data) return false;
+  return data.commission_enabled === true;
+}
+
 export async function logAdminAction(
   admin: TokenPayload,
   action: string,

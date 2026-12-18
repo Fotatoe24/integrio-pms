@@ -17,6 +17,7 @@ interface Person {
 
 interface Account extends Person {
   ical_enabled: boolean;
+  commission_enabled: boolean;
   staff: Person[];
   propertyCount: number;
 }
@@ -60,6 +61,8 @@ export default function AdminAccountsPage() {
             ? a
             : action === "set_ical"
             ? { ...a, ical_enabled: !!value }
+            : action === "set_commission"
+            ? { ...a, commission_enabled: !!value }
             : { ...a, status: action === "suspend" ? "suspended" : "active" }
         ) ?? null
       );
@@ -91,12 +94,13 @@ export default function AdminAccountsPage() {
       </label>
 
       <Card className="overflow-hidden">
-        <div className="hidden grid-cols-[1fr_90px_90px_110px_80px_150px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] md:grid">
+        <div className="hidden grid-cols-[1fr_70px_90px_110px_70px_110px_130px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] md:grid">
           <span>Account</span>
           <span>Staff</span>
           <span>Properties</span>
           <span>Status</span>
           <span>iCal</span>
+          <span>Commission</span>
           <span className="text-right">Actions</span>
         </div>
 
@@ -116,7 +120,7 @@ export default function AdminAccountsPage() {
               const open = openId === a.id;
               return (
                 <li key={a.id}>
-                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 md:grid-cols-[1fr_90px_90px_110px_80px_150px]">
+                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 md:grid-cols-[1fr_70px_90px_110px_70px_110px_130px]">
                     <button
                       type="button"
                       onClick={() => setOpenId(open ? null : a.id)}
@@ -137,12 +141,22 @@ export default function AdminAccountsPage() {
                     <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Staff </span>{a.staff.length}</span>
                     <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Properties </span>{a.propertyCount}</span>
                     <span><StatusPill status={a.status} /></span>
-                    <span>
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm text-[var(--brand-text-muted)] md:hidden">iCal</span>
                       <Switch
                         checked={a.ical_enabled}
                         disabled={busyId === a.id}
                         label={`iCal sync for ${a.name}`}
                         onChange={() => act(a, "set_ical", !a.ical_enabled)}
+                      />
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm text-[var(--brand-text-muted)] md:hidden">Commission</span>
+                      <Switch
+                        checked={a.commission_enabled}
+                        disabled={busyId === a.id}
+                        label={`Commissions for ${a.name}`}
+                        onChange={() => act(a, "set_commission", !a.commission_enabled)}
                       />
                     </span>
                     <span className="col-span-2 text-right md:col-span-1">

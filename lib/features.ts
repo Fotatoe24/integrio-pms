@@ -9,6 +9,8 @@ import { readCache, writeCache } from "@/lib/cache";
 
 export interface AccountSettings {
   icalEnabled: boolean;
+  /** Set by the platform admin; owners only see commissions when on. */
+  commissionEnabled?: boolean;
   canEdit: boolean;
 }
 
@@ -81,6 +83,7 @@ export function useAccountSettings() {
     settings,
     /** False until the account is known to use iCal, so iCal bits never flash in. */
     icalEnabled: settings?.icalEnabled === true,
+    commissionEnabled: settings?.commissionEnabled === true,
     setIcalEnabled,
   };
 }

@@ -20,5 +20,6 @@ export function publicUser(u: Record<string, unknown>) {
     owner_id: (u.owner_id as string | null) ?? null,
     createdAt: (u.createdAt as string | null) ?? null,
     ical_enabled: u.ical_enabled !== false,
+    commission_enabled: u.commission_enabled === true,
   };
 }
