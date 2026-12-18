@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getAccountProperties, propertyIdFilter } from "@/lib/account-data";
 import UnitCalendar from "@/components/ui/UnitCalendar";
 
 interface Property {
@@ -32,16 +33,14 @@ export default function CalendarPage() {
 
   async function loadData() {
     setLoading(true);
-    const [{ data: propertiesData }, { data: bookingsData }] =
-      await Promise.all([
-        supabase.from("Property").select("id, name"),
-        supabase
-          .from("Booking")
-          .select(
-            "id, propertyId, guestName, checkIn, checkOut, checkInTime, checkOutTime, stayType, status"
-          ),
-      ]);
-    if (propertiesData) setProperties(propertiesData);
+    const propertiesData = await getAccountProperties<Property>();
+    const { data: bookingsData } = await supabase
+      .from("Booking")
+      .select(
+        "id, propertyId, guestName, checkIn, checkOut, checkInTime, checkOutTime, stayType, status"
+      )
+      .in("propertyId", propertyIdFilter(propertiesData));
+    setProperties(propertiesData);
     if (bookingsData) setBookings(bookingsData);
     setLoading(false);
   }

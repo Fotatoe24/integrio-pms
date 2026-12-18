@@ -76,3 +76,45 @@ export async function logAdminAction(
       () => undefined
     );
 }
+
+export interface Account {
+  /** The signed-in user. */
+  userId: string;
+  /** The business account (owner) they belong to. */
+  ownerId: string;
+  role: string;
+  name: string;
+}
+
+/**
+ * Who is calling, taken from the auth cookie. API routes use this instead
+ * of any owner_id / userId the browser sends, which can't be trusted.
+ */
+export async function getAccount(req: NextRequest): Promise<Account | null> {
+  const session = await getSession(req);
+  if (!session) return null;
+  return {
+    userId: session.id,
+    ownerId: await getAccountOwnerId(session.id),
+    role: session.role,
+    name: session.name,
+  };
+}
+
+export function notSignedIn() {
+  return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+}
+
+export function notFound(what = "Not found") {
+  return NextResponse.json({ error: what }, { status: 404 });
+}
+
+export async function ownsProperty(ownerId: string, propertyId: string | null) {
+  if (!propertyId) return false;
+  const { data } = await supabaseAdmin
+    .from("Property")
+    .select("owner_id")
+    .eq("id", propertyId)
+    .maybeSingle();
+  return data?.owner_id === ownerId;
+}

@@ -3,13 +3,14 @@
 // with guest info, payment status, balance, and per-unit ready/dirty flag.
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notSignedIn } from "@/lib/server-session";
 import { manilaDateString, addDaysManila } from "@/lib/manila-time";
 
 export async function GET(req: NextRequest) {
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
   const rangeDays = Number(req.nextUrl.searchParams.get("days") || "1"); // 1 = today+tomorrow, 7 = week
-  if (!ownerId)
-    return NextResponse.json({ error: "Missing owner_id" }, { status: 400 });
 
   const today = manilaDateString();
   const rangeEnd = addDaysManila(today, rangeDays);

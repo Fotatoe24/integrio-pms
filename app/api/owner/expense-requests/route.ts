@@ -9,6 +9,7 @@
 // to be able to submit requests, Employee needs its own owner_id column.
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notSignedIn } from "@/lib/server-session";
 
 async function ownerEmployeeIds(ownerId: string) {
   const { data: users } = await supabaseAdmin
@@ -26,7 +27,9 @@ async function ownerEmployeeIds(ownerId: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
   const status = req.nextUrl.searchParams.get("status"); // optional filter
   if (!ownerId) {
     return NextResponse.json({ error: "Missing owner_id" }, { status: 400 });
@@ -66,8 +69,12 @@ export async function GET(req: NextRequest) {
 
 // Approve or reject. reviewedById should be the owner's own User.id.
 export async function PATCH(req: NextRequest) {
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
   const body = await req.json();
-  const { id, owner_id, action, rejectionReason, reviewedById } = body;
+  const { id, action, rejectionReason } = body;
+  const owner_id = account.ownerId;
+  const reviewedById = account.userId;
 
   if (!id || !owner_id || !action) {
     return NextResponse.json(

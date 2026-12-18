@@ -7,6 +7,7 @@
 // owner_id column on Bill rather than relying on propertyId.
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notSignedIn } from "@/lib/server-session";
 
 async function ownerPropertyIds(ownerId: string) {
   const { data } = await supabaseAdmin
@@ -17,7 +18,9 @@ async function ownerPropertyIds(ownerId: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
   const month = req.nextUrl.searchParams.get("month"); // "YYYY-MM-01"
   if (!ownerId) {
     return NextResponse.json({ error: "Missing owner_id" }, { status: 400 });
@@ -53,7 +56,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const body = { ...(await req.json()), owner_id: account.ownerId };
   const {
     owner_id,
     propertyId,
@@ -122,7 +127,9 @@ export async function POST(req: NextRequest) {
 // Mark paid / update amount / edit note. Ownership re-verified through the
 // bill's own propertyId -> Property.owner_id, same reasoning as POST.
 export async function PATCH(req: NextRequest) {
-  const body = await req.json();
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const body = { ...(await req.json()), owner_id: account.ownerId };
   const { id, owner_id, amountPaid, paid, note, receiptUrl } = body;
 
   if (!id || !owner_id) {
@@ -172,7 +179,9 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("id");
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
   if (!id || !ownerId) {
     return NextResponse.json(
       { error: "Missing id or owner_id" },

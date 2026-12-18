@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notSignedIn } from "@/lib/server-session";
 import { manilaDateString, isAfter7AMManila } from "@/lib/manila-time";
 
 // Manila has no DST and is a fixed UTC+8 offset, so 5:00 PM Manila on any
@@ -10,9 +11,9 @@ function manila5PMISO(logDate: string): string {
 
 // Read-only fetch — used by the dashboard badge, never creates/modifies a row.
 export async function GET(req: NextRequest) {
-  const userId = req.nextUrl.searchParams.get("userId");
-  if (!userId)
-    return NextResponse.json({ error: "Missing userId" }, { status: 400 });
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const userId = account.userId;
 
   const logDate = manilaDateString();
   const { data } = await supabaseAdmin
@@ -29,7 +30,9 @@ export async function GET(req: NextRequest) {
 // it unchanged. time_out is fixed to 5:00 PM Manila at creation; it's not
 // meant to reflect an actual event, just a standard end-of-shift marker.
 export async function POST(req: NextRequest) {
-  const { userId, ownerId } = await req.json();
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const { userId, ownerId } = account;
   if (!userId || !ownerId) {
     return NextResponse.json(
       { error: "Missing userId/ownerId" },

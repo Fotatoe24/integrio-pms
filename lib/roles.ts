@@ -69,6 +69,8 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/admin": ["SUPER_ADMIN"],
   "/api/admin": ["SUPER_ADMIN"],
   "/owner": OWNERS,
+  "/api/owner": OWNERS,
+  "/api/housekeeping": ["HOUSEKEEPING", ...OWNERS],
   "/auditor": ["AUDITOR"],
   "/housekeeping": ["HOUSEKEEPING"],
   "/dashboard/financials": OWNERS,

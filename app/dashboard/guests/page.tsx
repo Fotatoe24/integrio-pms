@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getAccountProperties, propertyIdFilter } from "@/lib/account-data";
 
 interface GuestStat {
   guestName: string;
@@ -26,11 +27,13 @@ export default function GuestsPage() {
 
   async function loadGuests() {
     setLoading(true);
+    const properties = await getAccountProperties();
     const { data } = await supabase
       .from("Booking")
       .select(
         "guestName, guestEmail, guestCount, checkIn, checkOut, status, Property(name)"
       )
+      .in("propertyId", propertyIdFilter(properties))
       .not("status", "eq", "CANCELLED")
       .order("checkIn", { ascending: false });
 

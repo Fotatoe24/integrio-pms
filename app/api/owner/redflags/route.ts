@@ -1,12 +1,13 @@
 // app/api/owner/redflags/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notSignedIn } from "@/lib/server-session";
 import { manilaDateString } from "@/lib/manila-time";
 
 export async function GET(req: NextRequest) {
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
-  if (!ownerId)
-    return NextResponse.json({ error: "Missing owner_id" }, { status: 400 });
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
 
   const today = manilaDateString();
   const flags: any[] = [];

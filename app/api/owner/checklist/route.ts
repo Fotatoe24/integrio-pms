@@ -1,9 +1,22 @@
 // app/api/owner/checklist/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notFound, notSignedIn } from "@/lib/server-session";
+
+async function ownsChecklist(ownerId: string, id: string | null) {
+  if (!id) return false;
+  const { data } = await supabaseAdmin
+    .from("Checklist")
+    .select("owner_id")
+    .eq("id", id)
+    .maybeSingle();
+  return data?.owner_id === ownerId;
+}
 
 export async function GET(req: NextRequest) {
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
   const { data } = await supabaseAdmin
     .from("Checklist")
     .select("*, ChecklistItem(*)")
@@ -14,8 +27,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  // { owner_id, title, items: string[] }
-  const { owner_id, title, items } = await req.json();
+  // { title, items: string[] }
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const { title, items } = await req.json();
+  const owner_id = account.ownerId;
   const { data: checklist, error } = await supabaseAdmin
     .from("Checklist")
     .insert({ owner_id, title })
@@ -36,7 +52,10 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   // { id, title?, items?: string[] } items replaces the full item list
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
   const { id, title, items } = await req.json();
+  if (!(await ownsChecklist(account.ownerId, id))) return notFound("Checklist not found");
   if (title)
     await supabaseAdmin
       .from("Checklist")
@@ -55,7 +74,10 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
   const id = req.nextUrl.searchParams.get("id");
+  if (!(await ownsChecklist(account.ownerId, id))) return notFound("Checklist not found");
   await supabaseAdmin
     .from("Checklist")
     .update({ is_active: false })

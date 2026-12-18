@@ -3,18 +3,22 @@
 // POST: toggle an item / mark instance complete (which sets UnitCleaningStatus)
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { getAccount, notFound, notSignedIn, ownsProperty } from "@/lib/server-session";
 import { manilaDateString } from "@/lib/manila-time";
 
 export async function GET(req: NextRequest) {
-  const ownerId = req.nextUrl.searchParams.get("owner_id");
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const ownerId = account.ownerId;
   const propertyId = req.nextUrl.searchParams.get("propertyId");
   const date = req.nextUrl.searchParams.get("date") || manilaDateString();
   if (!ownerId || !propertyId) {
     return NextResponse.json(
-      { error: "Missing owner_id/propertyId" },
+      { error: "Missing propertyId" },
       { status: 400 }
     );
   }
+  if (!(await ownsProperty(ownerId, propertyId))) return notFound("Unit not found");
 
   const { data: checklist } = await supabaseAdmin
     .from("Checklist")
@@ -72,8 +76,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { instanceItemId, isChecked, userId, instanceId, allItemIds } =
-    await req.json();
+  const account = await getAccount(req);
+  if (!account) return notSignedIn();
+  const { instanceItemId, isChecked, instanceId } = await req.json();
+  const userId = account.userId;
+
+  // The checklist instance must belong to the caller's account.
+  const { data: owned } = await supabaseAdmin
+    .from("ChecklistInstance")
+    .select("owner_id")
+    .eq("id", instanceId)
+    .maybeSingle();
+  if (!owned || owned.owner_id !== account.ownerId) return notFound("Checklist not found");
 
   if (instanceItemId) {
     await supabaseAdmin
@@ -83,7 +97,8 @@ export async function POST(req: NextRequest) {
         checked_by: isChecked ? userId : null,
         checked_at: isChecked ? new Date().toISOString() : null,
       })
-      .eq("id", instanceItemId);
+      .eq("id", instanceItemId)
+      .eq("instanceId", instanceId);
   }
 
   // check if all items for this instance are now checked -> mark unit clean
