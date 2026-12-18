@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { inputStyle, textareaStyle, labelStyle } from "../ownerStyles";
 import { ChecklistRow } from "../types";
 
@@ -142,7 +143,7 @@ export default function OwnerChecklistPage() {
       </div>
 
       {checklistLoading ? (
-        <div style={{ textAlign: "center", padding: 40, color: "var(--brand-text-muted)" }}>Loading checklists...</div>
+        <SkeletonList rows={2} label="Loading checklists" />
       ) : checklists.length === 0 ? (
         <div
           style={{

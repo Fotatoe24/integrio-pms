@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { KeyRound, Search } from "lucide-react";
 import { normalizeRole, roleLabel } from "@/lib/roles";
 import { getCurrentUser } from "@/lib/session";
-import { adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill } from "../ui";
+import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill } from "../ui";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
+
+type UsersResponse = { users: AdminUser[]; assignableRoles: string[] };
 
 interface AdminUser {
   id: string;
@@ -18,8 +21,13 @@ interface AdminUser {
 }
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<AdminUser[] | null>(null);
-  const [roles, setRoles] = useState<string[]>([]);
+  // Start from the cached list (this page only renders in the browser).
+  const [users, setUsers] = useState<AdminUser[] | null>(
+    () => adminCached<UsersResponse>("/api/admin/users")?.users ?? null
+  );
+  const [roles, setRoles] = useState<string[]>(
+    () => adminCached<UsersResponse>("/api/admin/users")?.assignableRoles ?? []
+  );
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -28,7 +36,7 @@ export default function AdminUsersPage() {
   const meId = getCurrentUser()?.id;
 
   const load = useCallback(() => {
-    adminFetch<{ users: AdminUser[]; assignableRoles: string[] }>("/api/admin/users").then(
+    adminFetch<UsersResponse>("/api/admin/users").then(
       (d) => {
         setUsers(d.users);
         setRoles(d.assignableRoles);
@@ -76,6 +84,7 @@ export default function AdminUsersPage() {
       (u.accountName ?? "").toLowerCase().includes(q)
     );
   });
+  const pager = usePagination(shown, query + "|" + roleFilter, 25);
 
   return (
     <div>
@@ -151,7 +160,7 @@ export default function AdminUsersPage() {
                 </td>
               </tr>
             ) : (
-              shown.map((u) => {
+              pager.pageItems.map((u) => {
                 const locked = u.id === meId || normalizeRole(u.role) === "SUPER_ADMIN";
                 const busy = busyId === u.id;
                 return (
@@ -226,6 +235,7 @@ export default function AdminUsersPage() {
           </tbody>
         </table>
       </Card>
+      <Pagination pager={pager} noun="users" />
     </div>
   );
 }

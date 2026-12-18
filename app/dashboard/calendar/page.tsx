@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import { SkeletonChart } from "@/components/ui/Skeleton";
 import UnitCalendar from "@/components/ui/UnitCalendar";
 
 interface Property {
@@ -31,7 +32,12 @@ export default function CalendarPage() {
   }, []);
 
   async function loadData() {
-    setLoading(true);
+    const cached = dashboardCached("calendar");
+    if (cached) {
+      setProperties(cached.properties);
+      setBookings(cached.bookings);
+      setLoading(false);
+    }
     const data = await dashboardGet("calendar");
     if (data) {
       setProperties(data.properties);
@@ -59,15 +65,7 @@ export default function CalendarPage() {
       </div>
 
       {loading ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 60,
-            color: "var(--brand-text-muted)",
-          }}
-        >
-          Loading...
-        </div>
+        <SkeletonChart />
       ) : (
         <UnitCalendar properties={properties} bookings={bookings} />
       )}

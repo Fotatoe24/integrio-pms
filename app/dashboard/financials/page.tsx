@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import { SkeletonList } from "@/components/ui/Skeleton";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
 
 interface Payment {
   id: string;
@@ -64,7 +66,13 @@ export default function FinancialsPage() {
   }, []);
 
   async function loadData() {
-    setLoading(true);
+    // Paint the last copy at once, then refresh it in the background.
+    const cached = dashboardCached("financials");
+    if (cached) {
+      setPayments(cached.payments);
+      setBookings(cached.bookings as unknown as Booking[]);
+      setLoading(false);
+    }
     const data = await dashboardGet("financials");
     if (data) {
       setPayments(data.payments);
@@ -160,6 +168,7 @@ export default function FinancialsPage() {
     filterStatus === "ALL"
       ? payments
       : payments.filter((p) => p.status === filterStatus);
+  const pager = usePagination(filtered, filterStatus);
 
   // Summary stats
   const totalIncome = payments
@@ -329,7 +338,7 @@ export default function FinancialsPage() {
       </div>
 
       {/* No bookings warning */}
-      {bookings.length === 0 && (
+      {!loading && bookings.length === 0 && (
         <div
           style={{
             background: "#fff3cd",
@@ -353,9 +362,7 @@ export default function FinancialsPage() {
 
       {/* Payments list */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
-          Loading payments...
-        </div>
+        <SkeletonList rows={5} label="Loading payments" />
       ) : filtered.length === 0 ? (
         <div
           style={{
@@ -376,7 +383,7 @@ export default function FinancialsPage() {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {filtered.map((p) => (
+          {pager.pageItems.map((p) => (
             <div
               key={p.id}
               style={{
@@ -510,6 +517,7 @@ export default function FinancialsPage() {
           ))}
         </div>
       )}
+      {!loading && <Pagination pager={pager} noun="payments" />}
 
       {/* Modal */}
       {showForm && (

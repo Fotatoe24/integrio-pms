@@ -1,6 +1,7 @@
 "use client";
 // Small presentational pieces shared by the admin pages.
 import { cn } from "@/lib/utils";
+import { readCache, writeCache } from "@/lib/cache";
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
@@ -97,7 +98,14 @@ export async function adminFetch<T>(url: string, init?: RequestInit): Promise<T>
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+  // Remember reads so the page can paint them instantly next time.
+  if (!init?.method || init.method === "GET") writeCache(`admin:${url}`, json);
   return json as T;
+}
+
+/** The last successful GET of `url` in this tab, if any. */
+export function adminCached<T>(url: string): T | undefined {
+  return readCache<T>(`admin:${url}`);
 }
 
 export function formatDate(iso: string | null) {

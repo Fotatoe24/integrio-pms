@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { History, TriangleAlert } from "lucide-react";
-import { adminFetch, Card, ErrorBanner, formatDate, PageTitle } from "./ui";
+import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle } from "./ui";
 
 interface Overview {
   counts: {
@@ -39,7 +39,8 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 export default function AdminOverviewPage() {
-  const [data, setData] = useState<Overview | null>(null);
+  // Start from the cached copy (this page only renders in the browser).
+  const [data, setData] = useState<Overview | null>(() => adminCached<Overview>("/api/admin/overview") ?? null);
   const [error, setError] = useState("");
 
   useEffect(() => {

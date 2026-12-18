@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import { SkeletonCards } from "@/components/ui/Skeleton";
 import { useAccountSettings } from "@/lib/features";
 import { IcalDisabledNotice } from "@/components/IcalDisabledNotice";
 
@@ -29,7 +30,11 @@ export default function IcalPage() {
   }, []);
 
   async function loadProperties() {
-    setLoading(true);
+    const cached = dashboardCached("ical");
+    if (cached) {
+      setProperties(cached.properties);
+      setLoading(false);
+    }
     const data = await dashboardGet("ical");
     if (data) setProperties(data.properties);
     setLoading(false);
@@ -164,15 +169,7 @@ export default function IcalPage() {
       </div>
 
       {loading ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 60,
-            color: "var(--brand-text-muted)",
-          }}
-        >
-          Loading properties...
-        </div>
+        <SkeletonCards count={2} label="Loading properties" />
       ) : properties.length === 0 ? (
         <div
           style={{

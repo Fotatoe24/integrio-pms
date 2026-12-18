@@ -1,16 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useOwnerData } from "../OwnerDataContext";
-import { STATUS_COLORS, formatCurrency, formatDate, paginationBtnStyle } from "../ownerStyles";
-import { PAYMENTS_PER_PAGE } from "../types";
+import { STATUS_COLORS, formatCurrency, formatDate } from "../ownerStyles";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
 
 export default function OwnerPaymentsPage() {
   const { payments } = useOwnerData();
-  const [paymentsPage, setPaymentsPage] = useState(1);
-
-  const totalPaymentsPages = Math.max(1, Math.ceil(payments.length / PAYMENTS_PER_PAGE));
-  const paginatedPayments = payments.slice((paymentsPage - 1) * PAYMENTS_PER_PAGE, paymentsPage * PAYMENTS_PER_PAGE);
+  const pager = usePagination(payments);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -33,7 +30,7 @@ export default function OwnerPaymentsPage() {
         </div>
       ) : (
         <>
-          {paginatedPayments.map((p) => (
+          {pager.pageItems.map((p) => (
             <div
               key={p.id}
               style={{
@@ -82,21 +79,7 @@ export default function OwnerPaymentsPage() {
             </div>
           ))}
 
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 }}>
-            <button onClick={() => setPaymentsPage((p) => Math.max(1, p - 1))} disabled={paymentsPage === 1} style={paginationBtnStyle(paymentsPage === 1)}>
-              ‹ Prev
-            </button>
-            <span style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>
-              Page {paymentsPage} of {totalPaymentsPages}
-            </span>
-            <button
-              onClick={() => setPaymentsPage((p) => Math.min(totalPaymentsPages, p + 1))}
-              disabled={paymentsPage === totalPaymentsPages}
-              style={paginationBtnStyle(paymentsPage === totalPaymentsPages)}
-            >
-              Next ›
-            </button>
-          </div>
+          <Pagination pager={pager} noun="payments" className="mt-1" />
         </>
       )}
     </div>

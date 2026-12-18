@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
 import {
   STATUS_COLORS,
@@ -9,9 +9,8 @@ import {
   nights,
   getBookingPaymentBreakdown,
   getBookingPaymentState,
-  paginationBtnStyle,
 } from "../ownerStyles";
-import { BOOKINGS_PER_PAGE } from "../types";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
 
 export default function OwnerBookingsPage() {
   const { bookings, properties } = useOwnerData();
@@ -21,7 +20,6 @@ export default function OwnerBookingsPage() {
   const [filterBookingStatus, setFilterBookingStatus] = useState("ALL");
   const [filterPaymentState, setFilterPaymentState] = useState("ALL");
   const [bookingSearch, setBookingSearch] = useState("");
-  const [bookingsPage, setBookingsPage] = useState(1);
 
   const filteredBookings = bookings.filter((b) => {
     if (filterBookingStatus !== "ALL" && b.status !== filterBookingStatus) return false;
@@ -37,14 +35,9 @@ export default function OwnerBookingsPage() {
     return true;
   });
 
-  useEffect(() => {
-    setBookingsPage(1);
-  }, [filterProperty, filterPlatform, filterBookingStatus, filterPaymentState, bookingSearch]);
-
-  const totalBookingsPages = Math.max(1, Math.ceil(filteredBookings.length / BOOKINGS_PER_PAGE));
-  const paginatedBookings = filteredBookings.slice(
-    (bookingsPage - 1) * BOOKINGS_PER_PAGE,
-    bookingsPage * BOOKINGS_PER_PAGE
+  const pager = usePagination(
+    filteredBookings,
+    [filterProperty, filterPlatform, filterBookingStatus, filterPaymentState, bookingSearch].join("|")
   );
 
   return (
@@ -140,7 +133,7 @@ export default function OwnerBookingsPage() {
         <div style={{ textAlign: "center", padding: 24, color: "var(--brand-text-muted)" }}>No bookings found.</div>
       ) : (
         <>
-          {paginatedBookings.map((b) => {
+          {pager.pageItems.map((b) => {
             const { downPayment, totalCost, balance } = getBookingPaymentBreakdown(b);
             return (
               <div
@@ -217,21 +210,7 @@ export default function OwnerBookingsPage() {
             );
           })}
 
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 }}>
-            <button onClick={() => setBookingsPage((p) => Math.max(1, p - 1))} disabled={bookingsPage === 1} style={paginationBtnStyle(bookingsPage === 1)}>
-              ‹ Prev
-            </button>
-            <span style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>
-              Page {bookingsPage} of {totalBookingsPages}
-            </span>
-            <button
-              onClick={() => setBookingsPage((p) => Math.min(totalBookingsPages, p + 1))}
-              disabled={bookingsPage === totalBookingsPages}
-              style={paginationBtnStyle(bookingsPage === totalBookingsPages)}
-            >
-              Next ›
-            </button>
-          </div>
+          <Pagination pager={pager} noun="bookings" className="mt-1" />
         </>
       )}
     </div>

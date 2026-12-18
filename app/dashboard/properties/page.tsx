@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/session";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import { SkeletonCards } from "@/components/ui/Skeleton";
 import { useAccountSettings } from "@/lib/features";
 
 interface Property {
@@ -43,7 +44,11 @@ export default function PropertiesPage() {
   }, []);
 
   async function loadProperties() {
-    setLoading(true);
+    const cached = dashboardCached("properties");
+    if (cached) {
+      setProperties(cached.properties);
+      setLoading(false);
+    }
     const data = await dashboardGet("properties");
     if (data) setProperties(data.properties);
     setLoading(false);
@@ -176,9 +181,7 @@ export default function PropertiesPage() {
 
       {/* Property Cards */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
-          Loading properties...
-        </div>
+        <SkeletonCards count={3} label="Loading properties" />
       ) : properties.length === 0 ? (
         <div
           style={{

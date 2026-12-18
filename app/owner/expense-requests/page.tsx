@@ -3,6 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
 import { formatCurrency } from "../ownerStyles";
+import { readCache, writeCache } from "@/lib/cache";
+import { SkeletonList } from "@/components/ui/Skeleton";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
 
 interface Employee {
   id: string;
@@ -67,9 +70,20 @@ export default function OwnerExpenseRequestsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, activeTab]);
 
+  const pager = usePagination(requests, activeTab);
+
   async function load() {
     if (!user) return;
-    setLoading(true);
+    // Paint the last copy of this tab at once, then refresh it.
+    const cacheKey = `owner:expense-requests:${activeTab}`;
+    const cached = readCache<{ requests: ExpenseRequest[]; note: string }>(cacheKey);
+    if (cached) {
+      setRequests(cached.requests);
+      setNote(cached.note);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const statusParam = activeTab === "ALL" ? "" : `&status=${activeTab}`;
       const res = await fetch(
@@ -78,8 +92,9 @@ export default function OwnerExpenseRequestsPage() {
       const json = await res.json();
       setRequests(json.requests || []);
       setNote(json.note || "");
+      writeCache(cacheKey, { requests: json.requests || [], note: json.note || "" });
     } catch {
-      setRequests([]);
+      if (!cached) setRequests([]);
     }
     setLoading(false);
   }
@@ -188,15 +203,7 @@ export default function OwnerExpenseRequestsPage() {
       </div>
 
       {loading ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 40,
-            color: "var(--brand-text-muted)",
-          }}
-        >
-          Loading requests...
-        </div>
+        <SkeletonList rows={4} label="Loading requests" />
       ) : requests.length === 0 ? (
         <div
           style={{
@@ -218,7 +225,7 @@ export default function OwnerExpenseRequestsPage() {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {requests.map((r) => (
+          {pager.pageItems.map((r) => (
             <div
               key={r.id}
               style={{
@@ -448,6 +455,7 @@ export default function OwnerExpenseRequestsPage() {
           ))}
         </div>
       )}
+      {!loading && <Pagination pager={pager} noun="requests" />}
     </div>
   );
 }

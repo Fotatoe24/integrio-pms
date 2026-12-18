@@ -3,11 +3,14 @@
 import React from "react";
 import { useOwnerData } from "../OwnerDataContext";
 import { CATEGORY_COLORS, formatCurrency, formatDateTime } from "../ownerStyles";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
 
 export default function OwnerExpensesPage() {
   const { expenseNotes } = useOwnerData();
+  const pager = usePagination(expenseNotes);
 
   return (
+    <>
     <div className="exp-owner">
       {expenseNotes.length === 0 ? (
         <div
@@ -27,7 +30,7 @@ export default function OwnerExpensesPage() {
           </p>
         </div>
       ) : (
-        expenseNotes.map((note) => {
+        pager.pageItems.map((note) => {
           const d = new Date(note.createdAt);
           return (
             <div className="exp-row-owner" key={note.id}>
@@ -59,5 +62,7 @@ export default function OwnerExpensesPage() {
         })
       )}
     </div>
+    <Pagination pager={pager} noun="expenses" />
+    </>
   );
 }

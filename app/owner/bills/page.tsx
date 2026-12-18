@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
 import { inputStyle, labelStyle, formatCurrency } from "../ownerStyles";
+import { readCache, writeCache } from "@/lib/cache";
+import { SkeletonList } from "@/components/ui/Skeleton";
 
 interface Property {
   id: string;
@@ -87,7 +89,16 @@ export default function OwnerBillsPage() {
 
   async function load() {
     if (!user) return;
-    setLoading(true);
+    // Paint the last copy of this month at once, then refresh it.
+    const cacheKey = `owner:bills:${month}`;
+    const cached = readCache<{ bills: typeof bills; properties: typeof properties }>(cacheKey);
+    if (cached) {
+      setBills(cached.bills);
+      setProperties(cached.properties);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError("");
     try {
       const res = await fetch(
@@ -97,6 +108,7 @@ export default function OwnerBillsPage() {
       if (!res.ok) throw new Error(json.error || "Failed to load bills");
       setBills(json.bills || []);
       setProperties(json.properties || []);
+      writeCache(cacheKey, { bills: json.bills || [], properties: json.properties || [] });
       if (!form.propertyId && json.properties?.[0]) {
         setForm((f) => ({ ...f, propertyId: json.properties[0].id }));
       }
@@ -313,15 +325,7 @@ export default function OwnerBillsPage() {
 
       {/* Bills list */}
       {loading ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 40,
-            color: "var(--brand-text-muted)",
-          }}
-        >
-          Loading bills...
-        </div>
+        <SkeletonList rows={3} label="Loading bills" />
       ) : properties.length === 0 ? (
         <EmptyState
           icon="🏠"

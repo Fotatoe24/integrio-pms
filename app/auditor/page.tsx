@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requireRole, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+import { readCache, writeCache } from "@/lib/cache";
+import { SkeletonList, SkeletonStats } from "@/components/ui/Skeleton";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
+
+const AUDIT_CACHE_KEY = "auditor:snapshot";
 
 interface ExpenseNote {
   id: string;
@@ -166,7 +171,22 @@ export default function AuditorPage() {
   }, []);
 
   async function loadAll(u: IntegrioUser) {
-    setLoading(true);
+    // Paint the last copy at once; only show the skeleton on a cold load.
+    const cached = readCache<{
+      properties: typeof properties;
+      bookings: typeof bookings;
+      payments: typeof payments;
+      expenseNotes: typeof expenseNotes;
+    }>(AUDIT_CACHE_KEY);
+    if (cached) {
+      setProperties(cached.properties);
+      setBookings(cached.bookings);
+      setPayments(cached.payments);
+      setExpenseNotes(cached.expenseNotes);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     const ownerId = u.owner_id ?? u.id;
 
     // Get owner's properties
@@ -209,6 +229,9 @@ export default function AuditorPage() {
     if (exp) setExpenseNotes(exp);
     if (pay) setPayments(pay);
     if (book) setBookings(book);
+    if (props && book && pay && exp) {
+      writeCache(AUDIT_CACHE_KEY, { properties: props, bookings: book, payments: pay, expenseNotes: exp });
+    }
     setLoading(false);
   }
 
@@ -393,6 +416,12 @@ export default function AuditorPage() {
     .filter((p) => p.status === "PENDING")
     .reduce((s, p) => s + Number(p.amount || 0), 0);
   const netIncome = totalPayments - totalExpenses;
+
+  // Each tab pages its own list; any filter change starts from page 1.
+  const filterKey = [search, propertyFilter, categoryFilter, dateFrom, dateTo, bookingStatusFilter, paymentStatusFilter].join("|");
+  const expensePager = usePagination(filteredExpenses, filterKey);
+  const paymentPager = usePagination(filteredPayments, filterKey);
+  const bookingPager = usePagination(filteredBookings, filterKey);
 
   if (!user) return null;
 
@@ -606,8 +635,9 @@ export default function AuditorPage() {
 
         {/* Summary stat cards */}
         {loading ? (
-          <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
-            Loading...
+          <div style={{ marginTop: 24 }}>
+            <SkeletonStats />
+            <SkeletonList rows={4} label="Loading audit data" />
           </div>
         ) : (
           <>
@@ -944,7 +974,7 @@ export default function AuditorPage() {
                     </p>
                   </div>
                 ) : (
-                  filteredExpenses.map((note) => (
+                  expensePager.pageItems.map((note) => (
                     <div
                       key={note.id}
                       style={{
@@ -1177,6 +1207,7 @@ export default function AuditorPage() {
                     </div>
                   ))
                 )}
+                <Pagination pager={expensePager} noun="expenses" />
               </div>
             )}
 
@@ -1213,7 +1244,7 @@ export default function AuditorPage() {
                     </p>
                   </div>
                 ) : (
-                  filteredPayments.map((p) => (
+                  paymentPager.pageItems.map((p) => (
                     <div
                       key={p.id}
                       style={{
@@ -1310,6 +1341,7 @@ export default function AuditorPage() {
                     </div>
                   ))
                 )}
+                <Pagination pager={paymentPager} noun="payments" />
               </div>
             )}
 
@@ -1351,7 +1383,7 @@ export default function AuditorPage() {
                     </p>
                   </div>
                 ) : (
-                  filteredBookings.map((b) => (
+                  bookingPager.pageItems.map((b) => (
                     <div
                       key={b.id}
                       style={{
@@ -1470,6 +1502,7 @@ export default function AuditorPage() {
                     </div>
                   ))
                 )}
+                <Pagination pager={bookingPager} noun="bookings" />
               </div>
             )}
           </>

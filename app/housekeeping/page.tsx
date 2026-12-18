@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requireRole, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+import { readCache, writeCache } from "@/lib/cache";
+import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
 
 type Tab = "Schedule" | "Checklist" | "Expenses";
 type ScheduleRange = "soon" | "week";
@@ -186,9 +188,19 @@ export default function HousekeepingPage() {
   }
 
   async function loadSchedule(u: IntegrioUser, range: ScheduleRange) {
-    setScheduleLoading(true);
     const ownerId = u.owner_id ?? u.id;
     const days = range === "week" ? 7 : 1;
+    // Paint the last copy of this range at once, then refresh it.
+    const cacheKey = `housekeeping:schedule:${days}`;
+    const cached = readCache<{ properties: typeof properties; checkouts: typeof checkouts; checkins: typeof checkins }>(cacheKey);
+    if (cached) {
+      setProperties(cached.properties);
+      setCheckouts(cached.checkouts);
+      setCheckins(cached.checkins);
+      setScheduleLoading(false);
+    } else {
+      setScheduleLoading(true);
+    }
     try {
       const res = await fetch(
         `/api/housekeeping/schedule?owner_id=${ownerId}&days=${days}`
@@ -197,13 +209,20 @@ export default function HousekeepingPage() {
       setProperties(json.properties || []);
       setCheckouts(json.checkouts || []);
       setCheckins(json.checkins || []);
+      writeCache(cacheKey, {
+        properties: json.properties || [],
+        checkouts: json.checkouts || [],
+        checkins: json.checkins || [],
+      });
       if (!selectedPropertyId && json.properties?.length) {
         setSelectedPropertyId(json.properties[0].id);
       }
     } catch {
-      setProperties([]);
-      setCheckouts([]);
-      setCheckins([]);
+      if (!cached) {
+        setProperties([]);
+        setCheckouts([]);
+        setCheckins([]);
+      }
     }
     setScheduleLoading(false);
   }
@@ -468,15 +487,7 @@ export default function HousekeepingPage() {
         </div>
 
         {loading ? (
-          <div
-            style={{
-              textAlign: "center",
-              padding: 60,
-              color: "var(--brand-text-muted)",
-            }}
-          >
-            Loading...
-          </div>
+          <SkeletonList rows={4} label="Loading" />
         ) : (
           <>
             {/* ── Schedule ── */}
@@ -509,15 +520,7 @@ export default function HousekeepingPage() {
                 </div>
 
                 {scheduleLoading ? (
-                  <div
-                    style={{
-                      textAlign: "center",
-                      padding: 40,
-                      color: "var(--brand-text-muted)",
-                    }}
-                  >
-                    Loading schedule...
-                  </div>
+                  <SkeletonList rows={4} label="Loading schedule" />
                 ) : (
                   <>
                     {/* Guests checking in */}
@@ -803,11 +806,14 @@ export default function HousekeepingPage() {
 
                 <div style={{ ...cardStyle, padding: "22px 24px" }}>
                   {checklistLoading ? (
-                    <p
-                      style={{ fontSize: 13, color: "var(--brand-text-muted)" }}
-                    >
-                      Loading checklist...
-                    </p>
+                    <div role="status" aria-label="Loading checklist" className="flex flex-col gap-3">
+                      {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="flex items-center gap-3">
+                          <Skeleton className="size-5 rounded-md" />
+                          <Skeleton className="h-4 flex-1" />
+                        </div>
+                      ))}
+                    </div>
                   ) : noActiveChecklist ? (
                     <div style={{ textAlign: "center", padding: 30 }}>
                       <div style={{ fontSize: 40, marginBottom: 12 }}>📋</div>
@@ -1060,15 +1066,7 @@ export default function HousekeepingPage() {
 
                 {/* Notes feed */}
                 {expLoading ? (
-                  <div
-                    style={{
-                      textAlign: "center",
-                      padding: 40,
-                      color: "var(--brand-text-muted)",
-                    }}
-                  >
-                    Loading notes...
-                  </div>
+                  <SkeletonList rows={3} label="Loading notes" />
                 ) : notes.length === 0 ? (
                   <div
                     style={{ ...cardStyle, padding: 60, textAlign: "center" }}

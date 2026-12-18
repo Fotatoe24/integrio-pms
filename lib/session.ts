@@ -3,6 +3,7 @@
 // server-side in proxy.ts and the API routes.
 import { useMemo, useSyncExternalStore } from "react";
 import { homeRouteFor, normalizeRole } from "@/lib/roles";
+import { clearCache } from "@/lib/cache";
 
 const STORAGE_KEY = "integrio_user";
 
@@ -95,5 +96,6 @@ export async function logout() {
     // Still clear local state and leave; the cookie expires on its own.
   }
   localStorage.removeItem(STORAGE_KEY);
+  clearCache();
   window.location.href = "/login";
 }

@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { useRouter } from "next/navigation";
 import { requireRole, logout, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+import { readCache, writeCache } from "@/lib/cache";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { Employee, ExpenseNote, Payment, Receiver, Booking, Property, RedFlag } from "./types";
 
@@ -40,6 +41,16 @@ interface OwnerDataContextValue {
   removeEmployee: (emp: Employee) => Promise<void>;
 }
 
+interface OwnerSnapshot {
+  properties: Property[];
+  bookings: Booking[];
+  payments: Payment[];
+  employees: Employee[];
+  expenseNotes: ExpenseNote[];
+  receivers: Receiver[];
+}
+const OWNER_CACHE_KEY = "owner:snapshot";
+
 const OwnerDataContext = createContext<OwnerDataContextValue | null>(null);
 
 export function useOwnerData() {
@@ -64,55 +75,73 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
   const [flags, setFlags] = useState<RedFlag[]>([]);
   const [flagsLoading, setFlagsLoading] = useState(true);
 
+  const applySnapshot = useCallback((snap: OwnerSnapshot) => {
+    setProperties(snap.properties);
+    setBookings(snap.bookings);
+    setPayments(snap.payments);
+    setEmployees(snap.employees);
+    setExpenseNotes(snap.expenseNotes);
+    setReceivers(snap.receivers);
+  }, []);
+
   const loadAll = useCallback(async (u: IntegrioUser) => {
-    setLoading(true);
     const ownerId = u.id;
 
-    const { data: props } = await supabase.from("Property").select("id, name").eq("owner_id", ownerId);
-    const propertyIds = (props ?? []).map((p) => p.id);
-    setProperties(props ?? []);
+    // Paint the last copy at once; only show the skeleton on a cold load.
+    const cached = readCache<OwnerSnapshot>(OWNER_CACHE_KEY);
+    if (cached) {
+      applySnapshot(cached);
+      setLoading(false);
+    }
 
-    const { data: book } =
-      propertyIds.length > 0
-        ? await supabase
-            .from("Booking")
-            .select("*, Property(name), Payment(id, type, amount, status, paidAt)")
-            .in("propertyId", propertyIds)
-            .order("checkIn", { ascending: false })
-        : { data: [] };
+    // Staff, expenses and receivers don't depend on properties: load them
+    // alongside the property -> booking -> payment chain.
+    const chain = (async () => {
+      const { data: props } = await supabase.from("Property").select("id, name").eq("owner_id", ownerId);
+      const propertyIds = (props ?? []).map((p) => p.id);
+      const { data: book } =
+        propertyIds.length > 0
+          ? await supabase
+              .from("Booking")
+              .select("*, Property(name), Payment(id, type, amount, status, paidAt)")
+              .in("propertyId", propertyIds)
+              .order("checkIn", { ascending: false })
+          : { data: [] };
+      const bookingIds = (book ?? []).map((bk) => bk.id);
+      const { data: pay } =
+        bookingIds.length > 0
+          ? await supabase
+              .from("Payment")
+              .select("*, Booking(guestName, Property(name))")
+              .in("bookingId", bookingIds)
+              .order("createdAt", { ascending: false })
+          : { data: [] };
+      return { props, book, pay };
+    })();
 
-    const bookingIds = (book ?? []).map((b) => b.id);
-    const { data: pay } =
-      bookingIds.length > 0
-        ? await supabase
-            .from("Payment")
-            .select("*, Booking(guestName, Property(name))")
-            .in("bookingId", bookingIds)
-            .order("createdAt", { ascending: false })
-        : { data: [] };
-
-    const [{ data: emp }, { data: exp }] = await Promise.all([
+    const [{ props, book, pay }, { data: emp }, { data: exp }, { data: rec }] = await Promise.all([
+      chain,
       supabase
         .from("User")
         .select("id, name, email, role, status, createdAt, invited_at, temp_password")
         .eq("owner_id", ownerId)
         .order("createdAt", { ascending: false }),
       supabase.from("ExpenseNote").select("*").eq("owner_id", ownerId).order("createdAt", { ascending: false }),
+      supabase.from("Receiver").select("*").eq("owner_id", ownerId).order("createdAt", { ascending: true }),
     ]);
 
-    const { data: rec } = await supabase
-      .from("Receiver")
-      .select("*")
-      .eq("owner_id", ownerId)
-      .order("createdAt", { ascending: true });
-
-    if (rec) setReceivers(rec);
-    if (emp) setEmployees(emp);
-    if (exp) setExpenseNotes(exp);
-    if (pay) setPayments(pay);
-    if (book) setBookings(book);
+    const snap: OwnerSnapshot = {
+      properties: props ?? cached?.properties ?? [],
+      bookings: book ?? cached?.bookings ?? [],
+      payments: pay ?? cached?.payments ?? [],
+      employees: emp ?? cached?.employees ?? [],
+      expenseNotes: exp ?? cached?.expenseNotes ?? [],
+      receivers: rec ?? cached?.receivers ?? [],
+    };
+    applySnapshot(snap);
+    writeCache(OWNER_CACHE_KEY, snap);
     setLoading(false);
-  }, []);
+  }, [applySnapshot]);
 
   const loadFlags = useCallback(async (u: IntegrioUser) => {
     setFlagsLoading(true);

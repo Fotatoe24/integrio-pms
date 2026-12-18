@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useCurrentUser } from "@/lib/session";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { canAccess } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
 
@@ -32,8 +32,7 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    async function loadStats() {
-      const data = await dashboardGet("overview");
+    function apply(data: Awaited<ReturnType<typeof dashboardGet<"overview">>> | undefined) {
       setStats({
         properties: data?.properties ?? 0,
         bookings: data?.bookings ?? 0,
@@ -41,6 +40,13 @@ export default function DashboardPage() {
         revenue: data?.revenue ?? 0,
         loading: false,
       });
+    }
+    async function loadStats() {
+      // Paint the last copy at once, then refresh it in the background.
+      const cached = dashboardCached("overview");
+      if (cached) apply(cached);
+      const fresh = await dashboardGet("overview");
+      if (fresh || !cached) apply(fresh);
     }
     loadStats();
   }, []);

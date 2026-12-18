@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { roleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import { adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill, Switch } from "../ui";
+import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill, Switch } from "../ui";
 
 interface Person {
   id: string;
@@ -22,7 +22,10 @@ interface Account extends Person {
 }
 
 export default function AdminAccountsPage() {
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  // Start from the cached list (this page only renders in the browser).
+  const [accounts, setAccounts] = useState<Account[] | null>(
+    () => adminCached<{ accounts: Account[] }>("/api/admin/accounts")?.accounts ?? null
+  );
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);

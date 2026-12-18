@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import type { DashboardResult } from "@/lib/dashboard-queries";
+import { SkeletonChart } from "@/components/ui/Skeleton";
 import {
   BarChart,
   Bar,
@@ -23,8 +25,16 @@ export default function ReportsPage() {
   }, []);
 
   async function loadReports() {
-    setLoading(true);
-    const data = await dashboardGet("reports");
+    // Paint the last copy at once, then refresh it in the background.
+    const cached = dashboardCached("reports");
+    if (cached) buildReports(cached);
+    const fresh = await dashboardGet("reports");
+    // Keep the cached charts if the refresh fails.
+    if (fresh || !cached) buildReports(fresh);
+    else setLoading(false);
+  }
+
+  function buildReports(data: DashboardResult<"reports"> | null) {
     const bookings = data?.bookings ?? [];
     const payments = data?.payments ?? [];
 
@@ -91,9 +101,7 @@ export default function ReportsPage() {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
-          Loading reports...
-        </div>
+        <SkeletonChart count={2} />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           {/* Bookings chart */}

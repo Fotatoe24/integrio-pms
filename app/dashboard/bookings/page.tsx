@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import { SkeletonList } from "@/components/ui/Skeleton";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
 import { getCurrentUser } from "@/lib/session";
 
 interface Property {
@@ -167,7 +169,14 @@ export default function BookingsPage() {
   }, []);
 
   async function loadData() {
-    setLoading(true);
+    // Paint the last copy at once, then refresh it in the background.
+    const cached = dashboardCached("bookings");
+    if (cached) {
+      setBookings(cached.bookings);
+      setProperties(cached.properties);
+      setReceivers(cached.receivers);
+      setLoading(false);
+    }
     const data = await dashboardGet("bookings");
     if (data) {
       setBookings(data.bookings);
@@ -689,6 +698,10 @@ export default function BookingsPage() {
     }
     return true;
   });
+  const pager = usePagination(
+    filtered,
+    [filterSource, filterStatus, filterProperty, filterPayment, filterPlatform, searchQuery].join("|")
+  );
 
   const totalPaid =
     (form.dpAmount || 0) + (form.fpAmount || 0) + (form.apAmount || 0);
@@ -771,7 +784,7 @@ export default function BookingsPage() {
             Bookings
           </h1>
           <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
-            {filtered.length} booking{filtered.length !== 1 ? "s" : ""}
+            {loading ? "Loading…" : `${filtered.length} booking${filtered.length !== 1 ? "s" : ""}`}
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -1086,7 +1099,7 @@ export default function BookingsPage() {
         </div>
       </>
 
-      {properties.length === 0 && (
+      {!loading && properties.length === 0 && (
         <div
           style={{
             background: "#fff3cd",
@@ -1113,15 +1126,7 @@ export default function BookingsPage() {
       )}
 
       {loading ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 60,
-            color: "var(--brand-text-muted)",
-          }}
-        >
-          Loading bookings...
-        </div>
+        <SkeletonList rows={5} label="Loading bookings" />
       ) : filtered.length === 0 ? (
         <div
           style={{
@@ -1142,7 +1147,7 @@ export default function BookingsPage() {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {filtered.map((b) => {
+          {pager.pageItems.map((b) => {
             const payments = b.Payment || [];
             const totalPaidB = payments
               .filter((p) => p.status === "PAID")
@@ -1598,6 +1603,7 @@ export default function BookingsPage() {
           })}
         </div>
       )}
+      {!loading && <Pagination pager={pager} noun="bookings" />}
 
       {/* ── BOOKING MODAL ── */}
       {showForm && (

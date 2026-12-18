@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboardGet } from "@/lib/account-data";
+import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import type { DashboardResult } from "@/lib/dashboard-queries";
+import { SkeletonTable } from "@/components/ui/Skeleton";
+import { Pagination, usePagination } from "@/components/ui/Pagination";
+
+type GuestBookings = NonNullable<DashboardResult<"guests">["bookings"]>;
 
 interface GuestStat {
   guestName: string;
@@ -25,13 +30,18 @@ export default function GuestsPage() {
   }, []);
 
   async function loadGuests() {
-    setLoading(true);
+    // Paint the last copy at once, then refresh it in the background.
+    const cached = dashboardCached("guests")?.bookings;
+    if (cached) applyBookings(cached);
     const data = (await dashboardGet("guests"))?.bookings;
-
     if (!data) {
       setLoading(false);
       return;
     }
+    applyBookings(data);
+  }
+
+  function applyBookings(data: GuestBookings) {
 
     // Today's guests
     const today = new Date();
@@ -105,6 +115,7 @@ export default function GuestsPage() {
       g.guestName.toLowerCase().includes(search.toLowerCase()) ||
       (g.guestEmail || "").toLowerCase().includes(search.toLowerCase())
   );
+  const pager = usePagination(filtered, search);
 
   return (
     <div>
@@ -218,9 +229,7 @@ export default function GuestsPage() {
 
       {/* Guest list */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
-          Loading guests...
-        </div>
+        <SkeletonTable rows={6} cols={6} label="Loading guests" />
       ) : filtered.length === 0 ? (
         <div
           style={{
@@ -280,7 +289,7 @@ export default function GuestsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((g, i) => (
+              {pager.pageItems.map((g, i) => (
                 <tr
                   key={i}
                   style={{
@@ -382,6 +391,7 @@ export default function GuestsPage() {
           </table>
         </div>
       )}
+      {!loading && <Pagination pager={pager} noun="guests" />}
     </div>
   );
 }
