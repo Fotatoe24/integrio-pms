@@ -1271,7 +1271,6 @@ export default function HousekeepingPage() {
       </div>
 
       <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
         select option { background: var(--brand-surface); color: var(--brand-text); }
       `}</style>
     </div>

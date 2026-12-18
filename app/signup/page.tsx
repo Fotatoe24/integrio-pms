@@ -182,7 +182,6 @@ export default function SignupPage() {
       </div>
 
       <style>{`
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         .signup-root {
           min-height: 100vh;
           display: flex;

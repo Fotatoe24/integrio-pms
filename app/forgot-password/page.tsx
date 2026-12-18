@@ -160,7 +160,6 @@ export default function ForgotPasswordPage() {
       </div>
 
       <style>{`
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         .login-root {
           min-height: 100vh; display: flex; align-items: center;
           justify-content: center; background: #0c0e12;

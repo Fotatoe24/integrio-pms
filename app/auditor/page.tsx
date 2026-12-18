@@ -1752,7 +1752,6 @@ export default function AuditorPage() {
       )}
 
       <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
         input[type=number]::-webkit-outer-spin-button,
         input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
       `}</style>
