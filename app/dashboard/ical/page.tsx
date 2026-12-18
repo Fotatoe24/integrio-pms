@@ -88,7 +88,8 @@ export default function IcalPage() {
     setTimeout(() => setCopiedId(null), 2000);
   }
 
-  if (!icalEnabled) {
+  // Wait until the setting is known before saying iCal is off.
+  if (settings && !icalEnabled) {
     return <IcalDisabledNotice canEdit={!!settings?.canEdit} />;
   }
 
