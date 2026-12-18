@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { getAccountProperties, propertyIdFilter } from "@/lib/account-data";
+import { dashboardGet } from "@/lib/account-data";
 import { getCurrentUser } from "@/lib/session";
 
 interface Property {
@@ -154,9 +154,7 @@ export default function BookingsPage() {
           schema: "public",
           table: "Booking",
         },
-        (payload) => {
-          console.log("Booking changed:", payload);
-
+        () => {
           // simplest solution
           loadData();
         }
@@ -170,27 +168,12 @@ export default function BookingsPage() {
 
   async function loadData() {
     setLoading(true);
-    const user = getCurrentUser();
-    const ownerId = user?.owner_id ?? user?.id;
-    const propertiesData = await getAccountProperties<Property>();
-
-    const [{ data: bookingsData }, { data: receiversData }] = await Promise.all([
-      supabase
-        .from("Booking")
-        .select(
-          "*, Property(name), Payment(id, type, amount, status, paidAt, method, receivedBy)"
-        )
-        .in("propertyId", propertyIdFilter(propertiesData))
-        .order("checkIn", { ascending: false }),
-      supabase
-        .from("Receiver")
-        .select("id, name")
-        .eq("owner_id", ownerId ?? ""),
-    ]);
-
-    if (bookingsData) setBookings(bookingsData);
-    setProperties(propertiesData);
-    if (receiversData) setReceivers(receiversData);
+    const data = await dashboardGet("bookings");
+    if (data) {
+      setBookings(data.bookings);
+      setProperties(data.properties);
+      setReceivers(data.receivers);
+    }
     setLoading(false);
   }
 

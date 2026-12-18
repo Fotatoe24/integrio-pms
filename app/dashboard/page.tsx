@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -12,7 +11,8 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { getCurrentUser, useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/session";
+import { dashboardGet } from "@/lib/account-data";
 import { canAccess } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
 
@@ -33,58 +33,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function loadStats() {
-      const user = getCurrentUser();
-      if (!user) return;
-
-      const ownerId = user.owner_id ?? user.id;
-
-      // Step 1 — get this owner's properties
-      const { data: props } = await supabase
-        .from("Property")
-        .select("id")
-        .eq("owner_id", ownerId);
-
-      const propertyIds = (props ?? []).map((p) => p.id);
-
-      // Step 2 — get bookings only for those properties
-      const { data: bookings } =
-        propertyIds.length > 0
-          ? await supabase
-              .from("Booking")
-              .select("id, guestCount")
-              .in("propertyId", propertyIds)
-          : { data: [] };
-
-      const bookingIds = (bookings ?? []).map((b) => b.id);
-
-      // Step 3 — get payments only for those bookings
-      const { data: payments } =
-        bookingIds.length > 0
-          ? await supabase
-              .from("Payment")
-              .select("amount")
-              .eq("status", "PAID")
-              .in("bookingId", bookingIds)
-          : { data: [] };
-
-      const revenue =
-        payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
-
-      // Active guests — count bookings currently checked in
-      const { count: activeGuests } =
-        propertyIds.length > 0
-          ? await supabase
-              .from("Booking")
-              .select("*", { count: "exact", head: true })
-              .in("propertyId", propertyIds)
-              .eq("status", "CHECKED_IN")
-          : { count: 0 };
-
+      const data = await dashboardGet("overview");
       setStats({
-        properties: propertyIds.length,
-        bookings: bookings?.length || 0,
-        guests: activeGuests || 0,
-        revenue,
+        properties: data?.properties ?? 0,
+        bookings: data?.bookings ?? 0,
+        guests: data?.guests ?? 0,
+        revenue: data?.revenue ?? 0,
         loading: false,
       });
     }

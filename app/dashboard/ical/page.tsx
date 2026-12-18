@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { getCurrentUser } from "@/lib/session";
+import { dashboardGet } from "@/lib/account-data";
 import { useAccountSettings } from "@/lib/features";
 import { IcalDisabledNotice } from "@/components/IcalDisabledNotice";
 
@@ -31,31 +30,8 @@ export default function IcalPage() {
 
   async function loadProperties() {
     setLoading(true);
-    const user = getCurrentUser();
-    if (!user) return;
-    const { data } = await supabase
-      .from("Property")
-      .select(
-        "id, name, airbnbIcalUrl, ourIcalToken, autoSyncEnabled, lastSyncedAt, lastSyncStatus"
-      )
-      .eq("owner_id", user.owner_id ?? user.id);
-
-    if (data) {
-      const withSync = await Promise.all(
-        data.map(async (p) => {
-          const { data: log } = await supabase
-            .from("IcalFetchLog")
-            .select("fetchedAt, userAgent")
-            .eq("propertyId", p.id)
-            .order("fetchedAt", { ascending: false })
-            .limit(1)
-            .single();
-
-          return { ...p, lastSync: log ?? null };
-        })
-      );
-      setProperties(withSync);
-    }
+    const data = await dashboardGet("ical");
+    if (data) setProperties(data.properties);
     setLoading(false);
   }
 

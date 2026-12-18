@@ -7,6 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/lib/supabase";
 import { isOwnerRole } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
+import { dashboardGet } from "@/lib/account-data";
 
 const ROLE_HOME: Record<string, string> = {
   owner: "/owner",
@@ -97,15 +98,8 @@ export default function SettingsPage() {
 
   async function loadIcalProperties() {
     setIcalLoading(true);
-    const { data } = await supabase
-      .from("Property")
-      .select(
-        "id, name, airbnbIcalUrl, autoSyncEnabled, lastSyncedAt, lastSyncStatus"
-      )
-      .eq("owner_id", user?.owner_id ?? user?.id ?? "")
-      .order("name");
-
-    setIcalProperties(data || []);
+    const data = await dashboardGet("sync-settings");
+    setIcalProperties(data?.properties ?? []);
     setIcalLoading(false);
   }
 

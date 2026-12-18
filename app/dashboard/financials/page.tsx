@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { getAccountProperties, propertyIdFilter } from "@/lib/account-data";
+import { dashboardGet } from "@/lib/account-data";
 
 interface Payment {
   id: string;
@@ -65,22 +65,11 @@ export default function FinancialsPage() {
 
   async function loadData() {
     setLoading(true);
-    const ids = propertyIdFilter(await getAccountProperties());
-    const [{ data: paymentsData }, { data: bookingsData }] = await Promise.all([
-      // Payments have no propertyId of their own: filter through the booking.
-      supabase
-        .from("Payment")
-        .select("*, Booking!inner(guestName, checkIn, checkOut, propertyId, Property(name))")
-        .in("Booking.propertyId", ids)
-        .order("createdAt", { ascending: false }),
-      supabase
-        .from("Booking")
-        .select("id, guestName, checkIn, Property(name)")
-        .in("propertyId", ids)
-        .not("status", "eq", "CANCELLED") as any,
-    ]);
-    if (paymentsData) setPayments(paymentsData);
-    if (bookingsData) setBookings(bookingsData);
+    const data = await dashboardGet("financials");
+    if (data) {
+      setPayments(data.payments);
+      setBookings(data.bookings as unknown as Booking[]);
+    }
     setLoading(false);
   }
 

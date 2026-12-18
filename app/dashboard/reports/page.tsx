@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { getAccountProperties, propertyIdFilter } from "@/lib/account-data";
+import { dashboardGet } from "@/lib/account-data";
 import {
   BarChart,
   Bar,
@@ -25,18 +24,9 @@ export default function ReportsPage() {
 
   async function loadReports() {
     setLoading(true);
-    const ids = propertyIdFilter(await getAccountProperties());
-    const [{ data: bookings }, { data: payments }] = await Promise.all([
-      supabase
-        .from("Booking")
-        .select("checkIn, checkOut, guestCount, status")
-        .in("propertyId", ids),
-      supabase
-        .from("Payment")
-        .select("amount, status, paidAt, type, Booking!inner(propertyId)")
-        .in("Booking.propertyId", ids)
-        .eq("status", "PAID"),
-    ]);
+    const data = await dashboardGet("reports");
+    const bookings = data?.bookings ?? [];
+    const payments = data?.payments ?? [];
 
     // Build monthly data for last 6 months
     const months: Record<

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/session";
+import { dashboardGet } from "@/lib/account-data";
 import { useAccountSettings } from "@/lib/features";
 
 interface Property {
@@ -43,14 +44,8 @@ export default function PropertiesPage() {
 
   async function loadProperties() {
     setLoading(true);
-    const user = getCurrentUser();
-    if (!user) return;
-    const { data, error } = await supabase
-      .from("Property")
-      .select("*")
-      .eq("owner_id", user.owner_id ?? user.id)
-      .order("createdAt", { ascending: false });
-    if (!error && data) setProperties(data);
+    const data = await dashboardGet("properties");
+    if (data) setProperties(data.properties);
     setLoading(false);
   }
 
