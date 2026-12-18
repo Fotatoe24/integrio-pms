@@ -210,7 +210,7 @@ export default function SettingsPage() {
                   color: "var(--brand-text-muted)",
                 }}
               >
-                Loading properties…
+                Loading units…
               </p>
             ) : icalProperties.length === 0 ? (
               <p
@@ -219,7 +219,7 @@ export default function SettingsPage() {
                   color: "var(--brand-text-muted)",
                 }}
               >
-                No properties found.
+                No units found.
               </p>
             ) : (
               <div

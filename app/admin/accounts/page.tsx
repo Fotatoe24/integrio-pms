@@ -79,7 +79,7 @@ export default function AdminAccountsPage() {
 
   return (
     <div>
-      <PageTitle title="Accounts" subtitle="Each business account is an owner with their staff and properties" />
+      <PageTitle title="Accounts" subtitle="Each business account is an owner with their staff and units" />
       <ErrorBanner message={error} />
 
       <label className="relative mb-4 block max-w-sm">
@@ -97,7 +97,7 @@ export default function AdminAccountsPage() {
         <div className="hidden grid-cols-[1fr_70px_90px_110px_70px_110px_130px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] md:grid">
           <span>Account</span>
           <span>Staff</span>
-          <span>Properties</span>
+          <span>Units</span>
           <span>Status</span>
           <span>iCal</span>
           <span>Commission</span>
@@ -139,7 +139,7 @@ export default function AdminAccountsPage() {
                       </span>
                     </button>
                     <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Staff </span>{a.staff.length}</span>
-                    <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Properties </span>{a.propertyCount}</span>
+                    <span className="text-sm"><span className="md:hidden text-[var(--brand-text-muted)]">Units </span>{a.propertyCount}</span>
                     <span><StatusPill status={a.status} /></span>
                     <span className="flex items-center gap-2">
                       <span className="text-sm text-[var(--brand-text-muted)] md:hidden">iCal</span>

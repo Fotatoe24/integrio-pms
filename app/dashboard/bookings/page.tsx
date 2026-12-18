@@ -1111,7 +1111,7 @@ export default function BookingsPage() {
             color: "#856404",
           }}
         >
-          ⚠️ Add a property first.
+          ⚠️ Add a unit first.
           <a
             href="/dashboard/properties"
             style={{
@@ -1120,7 +1120,7 @@ export default function BookingsPage() {
               marginLeft: 8,
             }}
           >
-            Go to Properties →
+            Go to Units →
           </a>
         </div>
       )}
@@ -1237,7 +1237,7 @@ export default function BookingsPage() {
                     >
                       {[
                         {
-                          label: "Property",
+                          label: "Unit",
                           val: `🏠 ${b.Property?.name || "—"}`,
                         },
                         {

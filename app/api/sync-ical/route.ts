@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       getAccountOwnerId(session.id),
     ]);
     if (!property || property.owner_id !== ownerId) {
-      return NextResponse.json({ error: "Property not found" }, { status: 404 });
+      return NextResponse.json({ error: "Unit not found" }, { status: 404 });
     }
 
     if (!(await isIcalEnabled(ownerId))) {

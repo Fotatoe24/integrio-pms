@@ -135,7 +135,7 @@ export default function IcalPage() {
             {
               icon: "⬇️",
               title: "Import from Airbnb",
-              desc: "Paste your Airbnb iCal URL in the property settings, then click Sync to import bookings — or turn on Auto-Sync in Settings to have it run automatically.",
+              desc: "Paste your Airbnb iCal URL in the unit settings, then click Sync to import bookings — or turn on Auto-Sync in Settings to have it run automatically.",
             },
             {
               icon: "⬆️",
@@ -170,7 +170,7 @@ export default function IcalPage() {
       </div>
 
       {loading ? (
-        <SkeletonCards count={2} label="Loading properties" />
+        <SkeletonCards count={2} label="Loading units" />
       ) : properties.length === 0 ? (
         <div
           style={{
@@ -183,13 +183,13 @@ export default function IcalPage() {
         >
           <div style={{ fontSize: 48, marginBottom: 16 }}>📡</div>
           <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>
-            No properties yet
+            No units yet
           </h3>
           <a
             href="/dashboard/properties"
             style={{ color: "var(--brand-accent)", fontWeight: 600, fontSize: 14 }}
           >
-            Add a property first →
+            Add a unit first →
           </a>
         </div>
       ) : (
@@ -377,7 +377,7 @@ export default function IcalPage() {
                         href="/dashboard/properties"
                         style={{ color: "var(--brand-accent)", fontWeight: 600 }}
                       >
-                        Edit property →
+                        Edit unit →
                       </a>
                     </div>
                   )}

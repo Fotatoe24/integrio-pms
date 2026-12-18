@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
 
   if (propError || !property) {
     return NextResponse.json(
-      { error: "Property not found for this owner" },
+      { error: "Unit not found for this owner" },
       { status: 403 }
     );
   }

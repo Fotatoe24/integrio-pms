@@ -23,7 +23,7 @@ export default function PropertiesPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = "Properties";
+    document.title = "Units";
   }, []);
 
   const [form, setForm] = useState({
@@ -83,7 +83,7 @@ export default function PropertiesPage() {
     });
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      setError(json.error || "Could not save the property. Please try again.");
+      setError(json.error || "Could not save the unit. Please try again.");
       setSaving(false);
       return;
     }
@@ -94,13 +94,13 @@ export default function PropertiesPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this property? This cannot be undone.")) return;
+    if (!confirm("Delete this unit? This cannot be undone.")) return;
     setDeleting(id);
     const res = await fetch(`/api/properties?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     setDeleting(null);
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      alert(json.error || "Could not delete the property.");
+      alert(json.error || "Could not delete the unit.");
       return;
     }
     loadProperties();
@@ -135,10 +135,10 @@ export default function PropertiesPage() {
               marginBottom: 4,
             }}
           >
-            Properties
+            Units
           </h1>
           <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
-            {properties.length} propert{properties.length !== 1 ? "ies" : "y"}{" "}
+            {properties.length} unit{properties.length !== 1 ? "s" : ""}{" "}
             registered
           </p>
         </div>
@@ -159,13 +159,13 @@ export default function PropertiesPage() {
             boxShadow: "0 4px 16px rgba(44,181,176,0.3)",
           }}
         >
-          <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Property
+          <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Unit
         </button>
       </div>
 
       {/* Property Cards */}
       {loading ? (
-        <SkeletonCards count={3} label="Loading properties" />
+        <SkeletonCards count={3} label="Loading units" />
       ) : properties.length === 0 ? (
         <div
           style={{
@@ -178,10 +178,10 @@ export default function PropertiesPage() {
         >
           <div style={{ fontSize: 48, marginBottom: 16 }}>🏠</div>
           <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>
-            No properties yet
+            No units yet
           </h3>
           <p style={{ color: "var(--brand-text-muted)", fontSize: 14, marginBottom: 24 }}>
-            Add your first property to get started
+            Add your first unit to get started
           </p>
           <button
             onClick={openAdd}
@@ -196,7 +196,7 @@ export default function PropertiesPage() {
               cursor: "pointer",
             }}
           >
-            Add Property
+            Add Unit
           </button>
         </div>
       ) : (
@@ -242,7 +242,7 @@ export default function PropertiesPage() {
                         marginBottom: 4,
                       }}
                     >
-                      Property
+                      Unit
                     </div>
                     <h3
                       style={{
@@ -482,7 +482,7 @@ export default function PropertiesPage() {
               }}
             >
               <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--brand-text)" }}>
-                {editingId ? "Edit Property" : "Add Property"}
+                {editingId ? "Edit Unit" : "Add Unit"}
               </h2>
               <button
                 onClick={() => setShowForm(false)}
@@ -510,7 +510,7 @@ export default function PropertiesPage() {
             >
               {[
                 {
-                  label: "Property Name *",
+                  label: "Unit Name *",
                   key: "name",
                   placeholder: "e.g. Beachfront Villa",
                   required: true,
@@ -624,7 +624,7 @@ export default function PropertiesPage() {
                     ? "Saving..."
                     : editingId
                     ? "Save Changes"
-                    : "Add Property"}
+                    : "Add Unit"}
                 </button>
               </div>
             </form>

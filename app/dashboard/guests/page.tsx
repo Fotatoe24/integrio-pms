@@ -268,7 +268,7 @@ export default function GuestsPage() {
                   "Email",
                   "Bookings",
                   "Nights",
-                  "Properties",
+                  "Units",
                   "Last Stay",
                 ].map((h) => (
                   <th

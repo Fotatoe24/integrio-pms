@@ -53,9 +53,9 @@ export default function AdminOverviewPage() {
   const stats = [
     { label: "Business accounts", value: c?.accounts, note: c?.suspended ? `${c.suspended} suspended` : undefined, href: "/admin/accounts" },
     { label: "Users", value: c?.users, href: "/admin/users" },
-    { label: "Properties", value: c?.properties, note: c?.unassignedProperties ? `${c.unassignedProperties} with no owner` : undefined },
+    { label: "Units", value: c?.properties, note: c?.unassignedProperties ? `${c.unassignedProperties} with no owner` : undefined },
     { label: "Bookings", value: c?.bookings },
-    { label: "Auto-syncing properties", value: c?.autoSync, note: c?.icalOff ? `iCal off on ${c.icalOff} account${c.icalOff === 1 ? "" : "s"}` : undefined },
+    { label: "Auto-syncing units", value: c?.autoSync, note: c?.icalOff ? `iCal off on ${c.icalOff} account${c.icalOff === 1 ? "" : "s"}` : undefined },
   ];
 
   return (

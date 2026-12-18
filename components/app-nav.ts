@@ -66,7 +66,7 @@ const OWNER_NAV: NavSection[] = [
   {
     title: "Setup",
     items: [
-      { href: "/dashboard/properties", label: "Properties", icon: House },
+      { href: "/dashboard/properties", label: "Units", icon: House },
       { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, ical: true },
       { href: "/owner/checklist", label: "Checklist", icon: ClipboardCheck },
       { href: "/owner/employees", label: "Team", icon: Users },
@@ -82,7 +82,7 @@ const STAFF_NAV: NavSection[] = [
       { href: "/dashboard/bookings", label: "Bookings", icon: NotebookTabs },
       { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/dashboard/guests", label: "Guests", icon: Users },
-      { href: "/dashboard/properties", label: "Properties", icon: House },
+      { href: "/dashboard/properties", label: "Units", icon: House },
       { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, ical: true },
     ],
   },

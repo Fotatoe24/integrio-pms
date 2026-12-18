@@ -522,7 +522,7 @@ export default function AuditorPage() {
                 onChange={(e) => setPropertyFilter(e.target.value)}
                 style={filterInputStyle}
               >
-                <option value="all">All properties</option>
+                <option value="all">All units</option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

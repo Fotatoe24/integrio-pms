@@ -329,8 +329,8 @@ export default function OwnerBillsPage() {
       ) : properties.length === 0 ? (
         <EmptyState
           icon="🏠"
-          title="No properties yet"
-          desc="Add a property first before tracking bills."
+          title="No units yet"
+          desc="Add a unit first before tracking bills."
         />
       ) : bills.length === 0 ? (
         <EmptyState

@@ -30,7 +30,7 @@ function readFields(body: Record<string, unknown>): Fields | string {
   const name = text(body.name);
   const address = text(body.address);
   const airbnbIcalUrl = text(body.airbnbIcalUrl);
-  if (!name) return "Property name is required.";
+  if (!name) return "Unit name is required.";
   if (!address) return "Address is required.";
   if (airbnbIcalUrl && !/^https?:\/\//i.test(airbnbIcalUrl)) {
     return "The Airbnb iCal link should start with https://";
@@ -62,12 +62,12 @@ export async function POST(req: NextRequest) {
 
     const missing = error.message.match(/null value in column "([^"]+)"/)?.[1];
     if (!missing || !FILLERS[missing] || missing in row) {
-      console.error("Could not add property:", error);
+      console.error("Could not add unit:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
     row[missing] = FILLERS[missing]();
   }
-  return NextResponse.json({ error: "Could not add property" }, { status: 500 });
+  return NextResponse.json({ error: "Could not add unit" }, { status: 500 });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -76,7 +76,7 @@ export async function PATCH(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const id = typeof body.id === "string" ? body.id : null;
-  if (!(await ownsProperty(account.ownerId, id))) return notFound("Property not found");
+  if (!(await ownsProperty(account.ownerId, id))) return notFound("Unit not found");
 
   const fields = readFields(body);
   if (typeof fields === "string") return NextResponse.json({ error: fields }, { status: 400 });
@@ -97,7 +97,7 @@ export async function DELETE(req: NextRequest) {
   if (account instanceof NextResponse) return account;
 
   const id = req.nextUrl.searchParams.get("id");
-  if (!(await ownsProperty(account.ownerId, id))) return notFound("Property not found");
+  if (!(await ownsProperty(account.ownerId, id))) return notFound("Unit not found");
 
   const { error } = await supabaseAdmin
     .from("Property")
@@ -108,7 +108,7 @@ export async function DELETE(req: NextRequest) {
     // Usually bookings or bills still point at it.
     const inUse = /foreign key|violates/i.test(error.message);
     return NextResponse.json(
-      { error: inUse ? "This property still has bookings or bills, so it can't be deleted." : error.message },
+      { error: inUse ? "This unit still has bookings or bills, so it can't be deleted." : error.message },
       { status: inUse ? 409 : 500 }
     );
   }

@@ -52,7 +52,7 @@ export default function DashboardPage() {
   }, []);
 
   const cards: { label: string; value: string | number; icon: LucideIcon; tone: string }[] = [
-    { label: "Properties", value: stats.properties, icon: House, tone: "var(--violet)" },
+    { label: "Units", value: stats.properties, icon: House, tone: "var(--violet)" },
     { label: "Total bookings", value: stats.bookings, icon: CalendarDays, tone: "var(--brand-accent)" },
     {
       label: "Revenue collected",
@@ -64,7 +64,7 @@ export default function DashboardPage() {
   ];
 
   const actions = [
-    { label: "Add property", href: "/dashboard/properties", icon: Plus },
+    { label: "Add unit", href: "/dashboard/properties", icon: Plus },
     { label: "New booking", href: "/dashboard/bookings", icon: Plus },
     { label: "Sync iCal", href: "/dashboard/ical", icon: RefreshCw },
   ].filter(
@@ -80,7 +80,7 @@ export default function DashboardPage() {
           Good {getGreeting()}, {user?.name?.split(" ")[0] ?? "there"}
         </h1>
         <p className="text-sm text-[var(--brand-text-muted)]">
-          Here&apos;s what&apos;s happening with your properties today.
+          Here&apos;s what&apos;s happening with your units today.
         </p>
       </div>
 

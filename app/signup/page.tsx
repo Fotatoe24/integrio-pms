@@ -87,7 +87,7 @@ export default function SignupPage() {
           <>
             <div className="login-header">
               <h1>Create account</h1>
-              <p>Join Integrio to manage your properties</p>
+              <p>Join Integrio to manage your units</p>
             </div>
 
             <form onSubmit={handleSignup} className="login-form">

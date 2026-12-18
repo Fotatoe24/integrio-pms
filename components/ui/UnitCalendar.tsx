@@ -551,7 +551,7 @@ export default function UnitCalendar({
 
               {properties.length === 0 && (
                 <div className="evcal-empty-state">
-                  No properties yet — add one to see its availability here.
+                  No units yet — add one to see its availability here.
                 </div>
               )}
             </div>
