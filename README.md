@@ -1,7 +1,8 @@
 # Integrio PMS
 
 Property management for short-term rentals: bookings, calendars, housekeeping,
-payments, expenses and an owner dashboard. Next.js 16 (App Router) + Supabase.
+payments, expenses and an owner dashboard, plus optional Restaurant POS and
+Banquets add-ons. Next.js 16 (App Router) + Supabase.
 
 Live at https://integrio-pms.vercel.app. Vercel deploys every push to `main`
 automatically (project `integrio-pms`); set the variables below in the Vercel
@@ -34,7 +35,7 @@ editor, in filename order. All of them are safe to run again.
 | `20261218_platform_admin_and_ical_toggle.sql` | `SUPER_ADMIN` role, per-account iCal switch, admin audit log |
 | `20261219_user_profile.sql` | Profile photo, phone, avatar colour, theme; public `avatars` storage bucket |
 | `20261220_commissions.sql` | Per-account commissions switch (off by default) |
-| `20261221_pos_and_banquets.sql` | Restaurant POS and Banquets switches (off by default) and their tables: `PosMenuItem`, `PosOrder`, `PosOrderItem`, `BanquetVenue`, `BanquetEvent`, `BanquetPayment` |
+| `20261221_pos_and_banquets.sql` | Restaurant POS and Banquets switches (off by default) and their tables: `MenuItem`, `PosOrder`, `PosOrderItem`, `BanquetVenue`, `BanquetEvent`, `BanquetPayment` |
 
 ## Creating accounts
 
@@ -53,7 +54,7 @@ editor, in filename order. All of them are safe to run again.
 | --- | --- | --- |
 | Platform admin (`SUPER_ADMIN`) | `/admin` | Manages every account and user. Grant only in SQL. |
 | Owner (`owner`, `OWNER_ADMIN`, `ADMIN`) | `/owner` | One business account. |
-| Booker / staff | `/dashboard` | |
+| Booker / staff | `/dashboard` | Also `/pos` and `/banquets` when those add-ons are on. |
 | Auditor | `/auditor` | |
 | Housekeeping | `/housekeeping` | |
 
@@ -87,6 +88,51 @@ Keep it that way when adding new features.
 Pages read the switches through `useAccountSettings()` in `lib/features.ts`
 (backed by `GET /api/account/settings`). Anything hidden by a switch stays
 hidden until the setting has loaded, so it never flashes in.
+
+## Restaurant POS and Banquets
+
+Both add-ons need `20261221_pos_and_banquets.sql` and the account's switch on.
+Their tables are only read through server API routes (row-level security is on
+with no policies), and every query is scoped to the signed-in user's account.
+
+| Path | Owner | Booker / staff | Auditor, housekeeping |
+| --- | --- | --- | --- |
+| `/pos`, `/api/pos` | yes | yes | no |
+| `/pos/menu`, `/api/pos/menu` | yes | no | no |
+| `/banquets`, `/api/banquets`, `/api/banquets/payments` | yes | yes | no |
+| `/api/banquets/venues` | yes | no | no |
+
+**Restaurant POS**
+
+- Orders are numbered #1, #2, … per account.
+- An order is `OPEN` (an unpaid tab), `PAID` or `VOID`. Items can be added
+  only while it is open.
+- The server prices every order from `MenuItem`; prices sent by the browser
+  are ignored. Each order line copies the item's name and price, so editing or
+  deleting a menu item never changes past orders.
+- Payment methods: cash, GCash, Maya, bank transfer, card, with an optional
+  receiver (from Receivers).
+- Voiding needs a reason. Bookers and staff can void only open orders; owners
+  can also void paid ones.
+- An order can be linked to an in-house stay, which fills in the guest and
+  unit. POS sales are not yet added to the booking balance or to Financials.
+
+**Banquets**
+
+- Owners set up venues (capacity, base rate). A venue with events can't be
+  deleted; deactivate it instead.
+- Events are `INQUIRY`, `CONFIRMED`, `COMPLETED` or `CANCELLED`, on one day
+  (start and end time, Manila time).
+- A venue can't hold two confirmed or completed events at overlapping times:
+  the API answers 409 and names the other event. An overlapping inquiry saves
+  with a warning but can't be confirmed while the clash stands. Back-to-back
+  events (one ends at 22:00, the next starts at 22:00) are fine.
+- Payments are deposits, payments or refunds; the balance is the fee minus
+  deposits and payments plus refunds. Only owners can delete events and
+  payments.
+
+Not built yet: kitchen display, receipt printing, stock, a table map, a
+banquet calendar and overnight events.
 
 ## Profile
 
