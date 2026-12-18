@@ -639,7 +639,7 @@ export default function OwnerBillsPage() {
                     setForm((f) => ({ ...f, recurring: e.target.checked }))
                   }
                 />
-                Recurs monthly (a reminder for next month — doesn't auto-create
+                Recurs monthly (a reminder for next month — doesn&apos;t auto-create
                 it yet)
               </label>
 

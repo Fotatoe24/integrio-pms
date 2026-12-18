@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, IntegrioUser } from "@/lib/auth";
+import { requireRole, logout, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 interface ExpenseNote {
@@ -289,12 +289,6 @@ export default function AuditorPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
-  }
-
-  function logout() {
-    localStorage.removeItem("integrio_user");
-    document.cookie = "auth-token=; max-age=0; path=/";
-    window.location.href = "/login";
   }
 
   function nights(checkIn: string, checkOut: string) {

@@ -2,241 +2,185 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import {
+  CalendarDays,
+  ClipboardCheck,
+  CreditCard,
+  Flag,
+  HandCoins,
+  LayoutGrid,
+  LogOut,
+  Moon,
+  NotebookTabs,
+  Receipt,
+  Settings,
+  Sun,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { OwnerDataProvider, useOwnerData } from "./OwnerDataContext";
+import { cn } from "@/lib/utils";
 
-const NAV_ITEMS: { href: string; label: string }[] = [
-  { href: "/owner", label: "Overview" },
-  { href: "/owner/redflags", label: "Redflags" },
-  { href: "/owner/checklist", label: "Checklist" },
-  { href: "/owner/employees", label: "Employees" },
-  { href: "/owner/receivers", label: "Receivers" },
-  { href: "/owner/expenses", label: "Expenses" },
-  { href: "/owner/payments", label: "Payments" },
-  { href: "/owner/bookings", label: "Bookings" },
-  { href: "/owner/calendar", label: "Calendar" },
-  { href: "/owner/bills", label: "Bills" },
-  { href: "/owner/expense-requests", label: "Expense Requests" },
+type NavItem = { href: string; label: string; icon: LucideIcon };
+
+// Grouped so the most-used, day-to-day views come first.
+const NAV_ITEMS: NavItem[] = [
+  { href: "/owner", label: "Overview", icon: LayoutGrid },
+  { href: "/owner/redflags", label: "Red flags", icon: Flag },
+  { href: "/owner/bookings", label: "Bookings", icon: NotebookTabs },
+  { href: "/owner/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/owner/payments", label: "Payments", icon: CreditCard },
+  { href: "/owner/expenses", label: "Expenses", icon: Wallet },
+  { href: "/owner/expense-requests", label: "Expense requests", icon: HandCoins },
+  { href: "/owner/bills", label: "Bills", icon: Receipt },
+  { href: "/owner/checklist", label: "Checklist", icon: ClipboardCheck },
+  { href: "/owner/employees", label: "Employees", icon: Users },
+  { href: "/owner/receivers", label: "Receivers", icon: UserRound },
 ];
+
+function isActive(pathname: string, href: string) {
+  if (href === "/owner") return pathname === "/owner";
+  return pathname === href || pathname.startsWith(href + "/");
+}
 
 function OwnerChrome({ children }: { children: React.ReactNode }) {
   const { user, loading, theme, toggleTheme, flags, flagsLoading, logout } =
     useOwnerData();
-  const pathname = usePathname();
-  const router = useRouter();
-
-  const dangerFlags = flags.filter((f) => f.severity === "danger").length;
+  const pathname = usePathname() ?? "/owner";
 
   if (!user) return null;
 
+  const dangerFlags = flags.filter((f) => f.severity === "danger").length;
+  const current = NAV_ITEMS.find((i) => isActive(pathname, i.href));
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--brand-bg)",
-        fontFamily:
-          '"Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        color: "var(--brand-text)",
-        transition: "background-color .2s, color .2s",
-      }}
-    >
+    <div className="min-h-screen bg-[var(--brand-bg)] text-[var(--brand-text)] transition-colors">
       {/* Header */}
-      <div className="nav-in-owner">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <header className="nav-in-owner gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* eslint-disable @next/next/no-img-element */}
           <img
             src="/blacklogo.png"
             alt="Integrio"
-            className="w-20 sm:w-20 h-auto block dark:hidden"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
+            className="block h-auto w-20 dark:hidden"
           />
           <img
             src="/darktrans.png"
             alt="Integrio"
-            className="w-20 sm:w-20 h-auto hidden dark:block"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
+            className="hidden h-auto w-20 dark:block"
           />
-
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              background: "var(--brand-surface)",
-              color: "var(--brand-text-muted)",
-              border: "1px solid var(--brand-border)",
-              borderRadius: 999,
-              padding: "3px 10px",
-            }}
-          >
-            Owner
-          </span>
+          {/* eslint-enable @next/next/no-img-element */}
 
           {!flagsLoading && flags.length > 0 && (
-            <button
-              onClick={() => router.push("/owner/redflags")}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                fontSize: 12,
-                fontWeight: 800,
-                background:
-                  dangerFlags > 0
-                    ? "rgba(255,56,92,.14)"
-                    : "rgba(200,125,0,.15)",
-                color: dangerFlags > 0 ? "var(--rausch)" : "var(--amber)",
-                border: "none",
-                borderRadius: 999,
-                padding: "4px 12px",
-                cursor: "pointer",
-              }}
+            <Link
+              href="/owner/redflags"
+              className={cn(
+                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold",
+                dangerFlags > 0
+                  ? "bg-[var(--rausch)]/15 text-[var(--rausch)]"
+                  : "bg-[var(--amber)]/15 text-[var(--amber)]"
+              )}
             >
-              🚩 {flags.length} flag{flags.length === 1 ? "" : "s"}
-            </button>
+              <Flag size={13} />
+              {flags.length} flag{flags.length === 1 ? "" : "s"}
+            </Link>
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span
-            style={{ fontSize: 13, color: "var(--brand-text)", marginRight: 4 }}
-          >
+        <div className="flex items-center gap-2">
+          <span className="mr-1 hidden max-w-[16ch] truncate text-sm sm:block">
             {user.name}
           </span>
-
           <button
+            type="button"
             onClick={toggleTheme}
-            className="icon-btn-owner theme-toggle"
-            aria-label="Toggle day or dark view"
-            title="Toggle day / dark view"
+            className="icon-btn-owner"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {theme === "dark" ? (
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-              </svg>
-            ) : (
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-              </svg>
-            )}
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-
-          <a href="/settings" className="btn-owner">
-            Settings
-          </a>
-          <button onClick={logout} className="btn-owner ghost-owner">
-            Sign out
+          <Link
+            href="/settings"
+            className="icon-btn-owner"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <Settings size={17} />
+          </Link>
+          <button
+            type="button"
+            onClick={logout}
+            className="btn-owner ghost-owner inline-flex items-center gap-1.5"
+          >
+            <LogOut size={15} />
+            <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      <div
-        style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 80px" }}
-      >
-        {/* Title */}
-        <div style={{ marginBottom: 24 }}>
-          <h1
-            style={{
-              fontSize: 28,
-              fontWeight: 800,
-              letterSpacing: "-.02em",
-              color: "var(--brand-text)",
-              marginBottom: 4,
-            }}
-          >
-            Owner Dashboard
-          </h1>
-          <p style={{ color: "var(--brand-text-muted)", fontSize: 15 }}>
-            Full visibility across all operations
+      <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
+        <div className="mb-5">
+          <p className="mb-1 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)]">
+            Owner dashboard
           </p>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">
+            {current?.label ?? "Overview"}
+          </h1>
         </div>
 
-        {/* Nav tabs */}
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            marginBottom: 24,
-            flexWrap: "wrap",
-          }}
+        {/* Section tabs: one scrollable row on small screens */}
+        <nav
+          aria-label="Owner sections"
+          className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
         >
-          {NAV_ITEMS.map((item) => {
-            const active =
-              item.href === "/owner"
-                ? pathname === "/owner"
-                : pathname?.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                style={{
-                  padding: "8px 16px",
-                  borderRadius: 10,
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                  border: "none",
-                  background: active ? "rgba(255,56,92,.12)" : "transparent",
-                  color: active ? "var(--rausch)" : "var(--brand-text-muted)",
-                  textDecoration: "none",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  transition: "background .15s, color .15s",
-                }}
-              >
-                {item.label}
-                {item.label === "Redflags" && flags.length > 0 && (
-                  <span
-                    style={{
-                      background: "var(--rausch)",
-                      color: "white",
-                      borderRadius: 999,
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: "1px 6px",
-                      minWidth: 16,
-                      textAlign: "center",
-                    }}
+          <ul className="flex w-max gap-1 rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-1 sm:w-auto sm:flex-wrap">
+            {NAV_ITEMS.map((item) => {
+              const active = current?.href === item.href;
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[13.5px] font-semibold transition-colors",
+                      active
+                        ? "bg-[var(--rausch)]/12 text-[var(--rausch)]"
+                        : "text-[var(--brand-text-muted)] hover:bg-[var(--bg-2)] hover:text-[var(--brand-text)]"
+                    )}
                   >
-                    {flags.length}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
+                    <Icon size={15} />
+                    {item.label}
+                    {item.href === "/owner/redflags" && flags.length > 0 && (
+                      <span className="min-w-4 rounded-full bg-[var(--rausch)] px-1.5 text-center text-[10px] font-bold text-white">
+                        {flags.length}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-        {loading ? (
-          <div
-            style={{
-              textAlign: "center",
-              padding: 80,
-              color: "var(--brand-text-muted)",
-            }}
-          >
-            Loading...
-          </div>
-        ) : (
-          children
-        )}
+        {loading ? <OwnerSkeleton /> : children}
       </div>
+    </div>
+  );
+}
+
+function OwnerSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="grid gap-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-24 animate-pulse rounded-2xl bg-[var(--brand-surface)]" />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-2xl bg-[var(--brand-surface)]" />
     </div>
   );
 }

@@ -10,8 +10,6 @@ const DAY_SHORT = "Day (Short) 8AM-8PM";
 const NIGHT_SHORT = "Night (Short) 9PM-7AM";
 const DAY_LONG = "Day (Long) 2PM-11AM";
 
-const MANILA_REF_HOUR_OFFSET_MS = 0; // reserved if you later need Manila-local reference time for chrono
-
 // ---------- date helpers (date-only, no time-of-day math) ----------
 
 function toDateOnlyString(d: Date): string {

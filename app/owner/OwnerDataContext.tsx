@@ -2,8 +2,9 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, IntegrioUser } from "@/lib/auth";
+import { requireRole, logout, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+import { useTheme } from "@/contexts/ThemeContext";
 import type { Employee, ExpenseNote, Payment, Receiver, Booking, Property, RedFlag } from "./types";
 
 interface OwnerDataContextValue {
@@ -51,7 +52,7 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<IntegrioUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const { resolvedTheme: theme, setTheme } = useTheme();
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [expenseNotes, setExpenseNotes] = useState<ExpenseNote[]>([]);
@@ -127,13 +128,7 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.title = "Owner — Integrio";
-    const stored = (typeof window !== "undefined" &&
-      localStorage.getItem("integrio_theme")) as "light" | "dark" | null;
-    const initialTheme = stored || "light";
-    setTheme(initialTheme);
-    document.documentElement.setAttribute("data-theme", initialTheme);
-
-    const u = requireRole(["owner", "ADMIN"], router);
+    const u = requireRole(["OWNER_ADMIN", "CO_OWNER", "ADMIN"], router);
     if (u) {
       setUser(u);
       loadAll(u);
@@ -143,16 +138,7 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   function toggleTheme() {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("integrio_theme", next);
-  }
-
-  function logout() {
-    localStorage.removeItem("integrio_user");
-    document.cookie = "auth-token=; max-age=0; path=/";
-    window.location.href = "/login";
+    setTheme(theme === "dark" ? "light" : "dark");
   }
 
   async function addReceiver(name: string) {

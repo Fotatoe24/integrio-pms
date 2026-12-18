@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 
 interface Property {
   id: string;
@@ -86,11 +86,6 @@ const RATES = {
   },
   Custom: { hours: 0, checkIn: "", checkOut: "", weekday: 0, weekend: 0 },
 };
-
-function isWeekend(dateStr: string) {
-  const day = new Date(dateStr).getDay();
-  return day === 5 || day === 6 || day === 0;
-}
 
 export default function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);

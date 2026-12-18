@@ -23,8 +23,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
-    if (user.active === false) {
+    // "revoked" is set by owners on staff; "suspended" by platform admins.
+    if (user.active === false || user.status === 'revoked' || user.status === 'suspended') {
       return NextResponse.json({ error: 'This account has been deactivated' }, { status: 403 })
+    }
+
+    // Staff can't sign in while the owner account they belong to is suspended.
+    if (user.owner_id && user.owner_id !== user.id) {
+      const { data: owner } = await supabaseAdmin
+        .from('User')
+        .select('status')
+        .eq('id', user.owner_id)
+        .maybeSingle()
+      if (owner?.status === 'suspended') {
+        return NextResponse.json(
+          { error: 'This business account is suspended. Contact support.' },
+          { status: 403 }
+        )
+      }
     }
 
     const isValid = await verifyPassword(password, user.password)

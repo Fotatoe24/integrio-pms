@@ -1,29 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-
-// Accepts both the new uppercase roles (OWNER_ADMIN, CO_OWNER, HOUSEKEEPING,
-// BOOKER, AUDITOR, ADMIN, STAFF) and the old lowercase ones (owner, booker,
-// auditor, housekeeping) — keeps this working whether or not User.role rows
-// have been migrated to the new set yet. Keep in sync with ROLE_HOME_ROUTES
-// in lib/auth.ts and the roleRoutes map in change-password/page.tsx.
-const ROLE_HOME_ROUTES: Record<string, string> = {
-  OWNER_ADMIN: "/owner",
-  CO_OWNER: "/owner",
-  BOOKER: "/dashboard",
-  AUDITOR: "/auditor",
-  HOUSEKEEPING: "/housekeeping",
-  ADMIN: "/owner",
-  STAFF: "/dashboard",
-  owner: "/owner",
-  booker: "/dashboard",
-  auditor: "/auditor",
-  housekeeping: "/housekeeping",
-};
+import { homeRouteFor, normalizeRole } from "@/lib/roles";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -75,7 +55,7 @@ export default function LoginPage() {
         })
       );
 
-      if (String(user.role).toLowerCase() === "housekeeping") {
+      if (normalizeRole(user.role) === "HOUSEKEEPING") {
         fetch("/api/housekeeping/login-log", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -91,7 +71,7 @@ export default function LoginPage() {
         return;
       }
 
-      const destination = ROLE_HOME_ROUTES[user.role] ?? "/dashboard";
+      const destination = homeRouteFor(user.role);
       window.location.href = destination;
     } catch {
       setError("Something went wrong. Please try again.");

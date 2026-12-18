@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/session";
+import { useAccountSettings } from "@/lib/features";
+import { IcalDisabledNotice } from "@/components/IcalDisabledNotice";
 
 interface Property {
   id: string;
@@ -20,6 +23,7 @@ export default function IcalPage() {
   const [syncing, setSyncing] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, string>>({});
+  const { settings, icalEnabled } = useAccountSettings();
 
   useEffect(() => {
     loadProperties();
@@ -27,11 +31,14 @@ export default function IcalPage() {
 
   async function loadProperties() {
     setLoading(true);
+    const user = getCurrentUser();
+    if (!user) return;
     const { data } = await supabase
       .from("Property")
       .select(
         "id, name, airbnbIcalUrl, ourIcalToken, autoSyncEnabled, lastSyncedAt, lastSyncStatus"
-      );
+      )
+      .eq("owner_id", user.owner_id ?? user.id);
 
     if (data) {
       const withSync = await Promise.all(
@@ -98,6 +105,10 @@ export default function IcalPage() {
     navigator.clipboard.writeText(url);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  }
+
+  if (!icalEnabled) {
+    return <IcalDisabledNotice canEdit={!!settings?.canEdit} />;
   }
 
   return (

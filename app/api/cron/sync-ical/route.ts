@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   const { data: properties, error } = await supabaseAdmin
     .from("Property")
-    .select("id, name, airbnbIcalUrl")
+    .select("id, name, airbnbIcalUrl, owner_id")
     .eq("autoSyncEnabled", true)
     .not("airbnbIcalUrl", "is", null);
 
@@ -24,9 +24,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Skip accounts that switched iCal off. If the ical_enabled column
+  // doesn't exist yet the query errors and nothing is skipped.
+  const { data: disabledOwners } = await supabaseAdmin
+    .from("User")
+    .select("id")
+    .eq("ical_enabled", false);
+  const skip = new Set((disabledOwners ?? []).map((u) => u.id));
+
   const results = [];
 
-  for (const property of properties || []) {
+  for (const property of (properties || []).filter((p) => !skip.has(p.owner_id))) {
     try {
       const result = await syncPropertyIcal(
         property.id,

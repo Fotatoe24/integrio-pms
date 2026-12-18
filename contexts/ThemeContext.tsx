@@ -8,7 +8,7 @@ import {
   ReactNode,
 } from "react";
 import { supabase } from "@/lib/supabase";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 
 type ThemeMode = "light" | "dark" | "system";
 
@@ -39,7 +39,6 @@ function applyTheme(resolved: "light" | "dark") {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("system");
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
-  const [loaded, setLoaded] = useState(false);
 
   // Load saved preference on mount
   useEffect(() => {
@@ -73,7 +72,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      setLoaded(true);
     }
     loadPreference();
   }, []);
@@ -107,8 +105,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         .eq("id", user.id);
     }
   }
-
-  if (!loaded) return null; // prevent flash of wrong theme
 
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>

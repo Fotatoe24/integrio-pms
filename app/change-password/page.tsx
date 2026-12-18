@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { getCurrentUser, setCurrentUser } from "@/lib/session";
+import { homeRouteFor } from "@/lib/roles";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -35,64 +35,32 @@ export default function ChangePasswordPage() {
 
     setLoading(true);
     const user = getCurrentUser();
-    if (!user) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
 
-    // Verify current password first
-    const bcrypt = await import("bcryptjs");
-    const { data: dbUser } = await supabase
-      .from("User")
-      .select("password")
-      .eq("id", user.id)
-      .single();
+    const res = await fetch("/api/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword: current, newPassword: newPass }),
+    });
+    const json = await res.json().catch(() => ({}));
 
-    if (!dbUser) {
-      setError("User not found.");
+    if (!res.ok) {
+      setError(json.error || "Could not change password. Please try again.");
       setLoading(false);
       return;
     }
 
-    const isValid = await bcrypt.compare(current, dbUser.password);
-    if (!isValid) {
-      setError("Current password is incorrect.");
-      setLoading(false);
-      return;
-    }
-
-    // Hash and save new password
-    const hashed = await bcrypt.hash(newPass, 12);
-    const { error: updateError } = await supabase
-      .from("User")
-      .update({
-        password: hashed,
-        temp_password: null,
-        status: "active",
-      })
-      .eq("id", user.id);
-
-    if (updateError) {
-      setError(updateError.message);
-      setLoading(false);
-      return;
-    }
-
-    setSuccess("Password changed successfully!");
+    setCurrentUser({ ...user, mustChangePassword: false });
+    setSuccess("Password changed. Taking you back…");
     setCurrent("");
     setNewPass("");
     setConfirm("");
     setLoading(false);
 
-    // Redirect back to their page after 2 seconds
-    setTimeout(() => {
-      const roleRoutes: Record<string, string> = {
-        owner: "/owner",
-        booker: "/dashboard",
-        auditor: "/auditor",
-        housekeeping: "/housekeeping",
-        ADMIN: "/owner",
-        STAFF: "/dashboard",
-      };
-      router.push(roleRoutes[user.role] ?? "/dashboard");
-    }, 2000);
+    setTimeout(() => router.push(homeRouteFor(user.role)), 1500);
   }
 
   const inputStyle: React.CSSProperties = {

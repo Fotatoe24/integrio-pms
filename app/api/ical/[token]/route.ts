@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { supabaseAdmin } from "@/lib/supabase-server";
+import { isIcalEnabled } from "@/lib/server-session";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,16 +14,12 @@ export async function GET(
   // Find property by token
   const { data: property, error: propError } = await supabaseAdmin
     .from("Property")
-    .select("id, name")
+    .select("id, name, owner_id")
     .eq("ourIcalToken", token)
     .maybeSingle();
 
-  // ADD THIS TEMPORARILY
-  console.log("Token received:", JSON.stringify(token));
-  console.log("Property found:", property);
-  console.log("Prop error:", propError);
-
-  if (propError || !property) {
+  // Unknown token, or the owner switched iCal off for their account.
+  if (propError || !property || !(await isIcalEnabled(property.owner_id))) {
     // Return empty valid calendar instead of 404
     const empty = [
       "BEGIN:VCALENDAR",
@@ -55,7 +47,7 @@ export async function GET(
         ip: req.headers.get("x-forwarded-for") ?? "unknown",
         fetchedAt: new Date().toISOString(),
       });
-    } catch (_) {}
+    } catch {}
   })();
 
   // Get all non-cancelled bookings

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, IntegrioUser } from "@/lib/auth";
+import { requireRole, logout, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 type Tab = "Schedule" | "Checklist" | "Expenses";
@@ -333,12 +333,6 @@ export default function HousekeepingPage() {
     if (!error) setNotes((prev) => prev.filter((n) => n.id !== id));
   }
 
-  function logout() {
-    localStorage.removeItem("integrio_user");
-    document.cookie = "auth-token=; max-age=0; path=/";
-    window.location.href = "/login";
-  }
-
   const propertyName = (propertyId: string) =>
     properties.find((p) => p.id === propertyId)?.name || "Unit";
 
@@ -491,7 +485,7 @@ export default function HousekeepingPage() {
               marginBottom: 4,
             }}
           >
-            Today's Work
+            Today&apos;s Work
           </h1>
           <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
             Schedule, checklist, and expense notes

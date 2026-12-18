@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/session";
+import { useAccountSettings } from "@/lib/features";
 
 interface Property {
   id: string;
@@ -33,6 +35,7 @@ export default function PropertiesPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { icalEnabled } = useAccountSettings();
 
   useEffect(() => {
     loadProperties();
@@ -40,9 +43,12 @@ export default function PropertiesPage() {
 
   async function loadProperties() {
     setLoading(true);
+    const user = getCurrentUser();
+    if (!user) return;
     const { data, error } = await supabase
       .from("Property")
       .select("*")
+      .eq("owner_id", user.owner_id ?? user.id)
       .order("createdAt", { ascending: false });
     if (!error && data) setProperties(data);
     setLoading(false);
@@ -88,7 +94,9 @@ export default function PropertiesPage() {
         return;
       }
     } else {
+      const user = getCurrentUser();
       const { error } = await supabase.from("Property").insert({
+        owner_id: user?.owner_id ?? user?.id ?? null,
         name: form.name,
         address: form.address,
         description: form.description || null,
@@ -349,6 +357,8 @@ export default function PropertiesPage() {
                   </p>
                 )}
 
+                {icalEnabled && (
+                <>
                 {/* Airbnb iCal */}
                 <div>
                   <div
@@ -442,6 +452,8 @@ export default function PropertiesPage() {
                     </button>
                   </div>
                 </div>
+                </>
+                )}
               </div>
             </div>
           ))}
@@ -531,7 +543,9 @@ export default function PropertiesPage() {
                   key: "airbnbIcalUrl",
                   placeholder: "https://www.airbnb.com/calendar/ical/...",
                 },
-              ].map((field) => (
+              ]
+                .filter((field) => icalEnabled || field.key !== "airbnbIcalUrl")
+                .map((field) => (
                 <div key={field.key}>
                   <label
                     style={{

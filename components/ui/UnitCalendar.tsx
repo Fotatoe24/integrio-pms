@@ -221,7 +221,7 @@ export default function UnitCalendar({
     [bookings]
   );
 
-  const nowTs = Date.now();
+  const [nowTs] = useState(() => Date.now());
   const todayStartTs = isoDay(new Date());
 
   const occupiedPropertyIds = useMemo(() => {
@@ -637,7 +637,6 @@ export default function UnitCalendar({
       </div>
 
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
         .evcal {
           --ec-rose: #E8325A;
@@ -660,7 +659,7 @@ export default function UnitCalendar({
           --ec-night: #7C5CE7; --ec-night-bg: rgba(124,92,231,.12);
           --ec-full: #3B71E8; --ec-full-bg: rgba(59,113,232,.12);
           --ec-other: #8E99AA; --ec-other-bg: rgba(142,153,170,.12);
-          font-family: 'Manrope', -apple-system, sans-serif;
+          font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           color: var(--ec-ink);
         }
 

@@ -1,37 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Integrio PMS
 
-## Getting Started
+Property management for short-term rentals: bookings, calendars, housekeeping,
+payments, expenses and an owner dashboard. Next.js 16 (App Router) + Supabase.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` needs:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Used for |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser Supabase client |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase client (API routes) |
+| `JWT_SECRET` | Signs the `auth-token` session cookie (**set in production**) |
+| `CRON_SECRET` | Protects `/api/cron/sync-ical` |
+| SMTP settings in `lib/mailer.ts` | Invite and password-reset emails |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Database changes
 
-## Learn More
+SQL migrations live in `db/migrations/`. Run each once in the Supabase SQL
+editor, in filename order.
 
-To learn more about Next.js, take a look at the following resources:
+## Roles and areas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Role | Home | Notes |
+| --- | --- | --- |
+| Platform admin (`SUPER_ADMIN`) | `/admin` | Manages every account and user. Grant only in SQL. |
+| Owner (`owner`, `OWNER_ADMIN`, `ADMIN`) | `/owner` | One business account. |
+| Booker / staff | `/dashboard` | |
+| Auditor | `/auditor` | |
+| Housekeeping | `/housekeeping` | |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Role rules live in one place, `lib/roles.ts`, and are enforced by `proxy.ts`
+(pages and API routes) and `requireRole` in `lib/session.ts` (client).
 
-## Deploy on Vercel
+## Code map
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-"# integrio-pms" 
+- `lib/auth.ts`: server-only password hashing and JWT
+- `lib/session.ts`: browser session helpers (`useCurrentUser`, `logout`, …)
+- `lib/server-session.ts`: API-route helpers (`requireApiRole`, `isIcalEnabled`, …)
+- `lib/features.ts`: account feature switches (iCal on/off)

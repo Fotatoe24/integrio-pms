@@ -2,7 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { getCurrentUser } from "@/lib/auth";
+import Link from "next/link";
+import {
+  CalendarDays,
+  House,
+  Plus,
+  RefreshCw,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { getCurrentUser, useCurrentUser } from "@/lib/session";
+import { canAccess } from "@/lib/roles";
+import { useAccountSettings } from "@/lib/features";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState({
@@ -10,8 +22,10 @@ export default function DashboardPage() {
     bookings: 0,
     guests: 0,
     revenue: 0,
+    loading: true,
   });
-  const [userName, setUserName] = useState("there");
+  const user = useCurrentUser();
+  const { icalEnabled } = useAccountSettings();
 
   useEffect(() => {
     document.title = "Dashboard";
@@ -21,7 +35,6 @@ export default function DashboardPage() {
     async function loadStats() {
       const user = getCurrentUser();
       if (!user) return;
-      setUserName(user.name || "there");
 
       const ownerId = user.owner_id ?? user.id;
 
@@ -72,148 +85,96 @@ export default function DashboardPage() {
         bookings: bookings?.length || 0,
         guests: activeGuests || 0,
         revenue,
+        loading: false,
       });
     }
     loadStats();
   }, []);
 
-  const cards = [
+  const cards: { label: string; value: string | number; icon: LucideIcon; tone: string }[] = [
+    { label: "Properties", value: stats.properties, icon: House, tone: "var(--violet)" },
+    { label: "Total bookings", value: stats.bookings, icon: CalendarDays, tone: "var(--rausch)" },
     {
-      label: "Properties",
-      value: stats.properties,
-      color: "#1a2744",
-      icon: "🏠",
+      label: "Revenue collected",
+      value: `₱${stats.revenue.toLocaleString("en-PH")}`,
+      icon: Wallet,
+      tone: "var(--green)",
     },
-    {
-      label: "Total Bookings",
-      value: stats.bookings,
-      color: "#2cb5b0",
-      icon: "📅",
-    },
-    {
-      label: "Total Revenue",
-      value: `₱${stats.revenue.toLocaleString()}`,
-      color: "#27ae60",
-      icon: "💰",
-    },
-    {
-      label: "Active Guests",
-      value: stats.guests,
-      color: "#e67e22",
-      icon: "👥",
-    },
+    { label: "Guests checked in", value: stats.guests, icon: Users, tone: "var(--amber)" },
   ];
 
+  const actions = [
+    { label: "Add property", href: "/dashboard/properties", icon: Plus },
+    { label: "New booking", href: "/dashboard/bookings", icon: Plus },
+    { label: "Sync iCal", href: "/dashboard/ical", icon: RefreshCw },
+  ].filter(
+    (a) =>
+      canAccess(user?.role, a.href) &&
+      (icalEnabled || a.href !== "/dashboard/ical")
+  );
+
   return (
-    <div>
-      <div style={{ marginBottom: 28 }}>
-        <h1
-          style={{
-            fontSize: 24,
-            fontWeight: 700,
-            color: "var(--brand-text)",
-            marginBottom: 4,
-          }}
-        >
-          Good {getGreeting()}, {userName} 👋
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-7">
+        <h1 className="mb-1 text-2xl font-bold tracking-tight">
+          Good {getGreeting()}, {user?.name?.split(" ")[0] ?? "there"}
         </h1>
-        <p style={{ color: "#8896a5", fontSize: 14 }}>
-          Here's what's happening with your properties today.
+        <p className="text-sm text-[var(--brand-text-muted)]">
+          Here&apos;s what&apos;s happening with your properties today.
         </p>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 20,
-          marginBottom: 32,
-        }}
-      >
-        {cards.map((card) => (
-          <div
-            key={card.label}
-            style={{
-              background: "var(--popover)",
-              borderRadius: 16,
-              padding: "24px",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-              borderTop: `4px solid ${card.color}`,
-            }}
-          >
-            <div style={{ fontSize: 28, marginBottom: 12 }}>{card.icon}</div>
+      <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-4">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
             <div
-              style={{
-                fontSize: 28,
-                fontWeight: 800,
-                color: "var(--brand-text)",
-                marginBottom: 4,
-              }}
+              key={card.label}
+              className="rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-5 shadow-[var(--shadow-s)]"
             >
-              {card.value}
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-sm font-medium text-[var(--brand-text-muted)]">
+                  {card.label}
+                </span>
+                <span
+                  className="grid size-9 place-items-center rounded-xl"
+                  style={{ color: card.tone, background: `color-mix(in srgb, ${card.tone} 14%, transparent)` }}
+                >
+                  <Icon size={18} />
+                </span>
+              </div>
+              {stats.loading ? (
+                <div className="h-8 w-24 animate-pulse rounded-md bg-[var(--bg-2)]" />
+              ) : (
+                <div className="text-[28px] font-extrabold leading-8 tracking-tight">
+                  {card.value}
+                </div>
+              )}
             </div>
-            <div style={{ fontSize: 13, color: "#8896a5", fontWeight: 500 }}>
-              {card.label}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div
-        style={{
-          background: "var(--popover)",
-          borderRadius: 16,
-          padding: 24,
-          boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-        }}
-      >
-        <h2
-          style={{
-            fontSize: 16,
-            fontWeight: 700,
-            color: "var(--brand-text)",
-            marginBottom: 16,
-          }}
-        >
-          Quick Actions
-        </h2>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          {[
-            {
-              label: "+ Add Property",
-              href: "/dashboard/properties",
-              bg: "var(--brand-text)",
-            },
-            {
-              label: "+ New Booking",
-              href: "/dashboard/bookings",
-              bg: "var(--brand-text)",
-            },
-            {
-              label: "↻ Sync iCal",
-              href: "/dashboard/ical",
-              bg: "var(--brand-text)",
-            },
-          ].map((action) => (
-            <a
-              key={action.label}
-              href={action.href}
-              style={{
-                background: action.bg,
-                color: "white",
-                padding: "10px 20px",
-                borderRadius: 10,
-                fontSize: 14,
-                fontWeight: 600,
-                textDecoration: "none",
-                transition: "opacity 0.2s",
-              }}
-            >
-              {action.label}
-            </a>
-          ))}
-        </div>
-      </div>
+      {actions.length > 0 && (
+        <section className="rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-5 shadow-[var(--shadow-s)]">
+          <h2 className="mb-4 text-base font-bold">Quick actions</h2>
+          <div className="flex flex-wrap gap-3">
+            {actions.map((action) => {
+              const Icon = action.icon;
+              return (
+                <Link
+                  key={action.label}
+                  href={action.href}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--rausch)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  <Icon size={16} />
+                  {action.label}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

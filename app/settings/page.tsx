@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getCurrentUser, IntegrioUser } from "@/lib/auth";
+import { getCurrentUser, IntegrioUser } from "@/lib/session";
 import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/lib/supabase";
+import { isOwnerRole } from "@/lib/roles";
+import { useAccountSettings } from "@/lib/features";
 
 const ROLE_HOME: Record<string, string> = {
   owner: "/owner",
@@ -59,6 +61,20 @@ export default function SettingsPage() {
   const [icalProperties, setIcalProperties] = useState<IcalProperty[]>([]);
   const [icalLoading, setIcalLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const { settings: account, icalEnabled, setIcalEnabled } = useAccountSettings();
+  const [savingIcal, setSavingIcal] = useState(false);
+  const [icalError, setIcalError] = useState("");
+
+  async function handleIcalToggle() {
+    setSavingIcal(true);
+    setIcalError("");
+    try {
+      await setIcalEnabled(!icalEnabled);
+    } catch (e) {
+      setIcalError(e instanceof Error ? e.message : "Could not save setting");
+    }
+    setSavingIcal(false);
+  }
 
   useEffect(() => {
     document.title = "Settings — Integrio";
@@ -72,7 +88,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!user) return;
-    if (user.role !== "owner" && user.role !== "ADMIN") {
+    if (!isOwnerRole(user.role)) {
       setIcalLoading(false);
       return;
     }
@@ -86,6 +102,7 @@ export default function SettingsPage() {
       .select(
         "id, name, airbnbIcalUrl, autoSyncEnabled, lastSyncedAt, lastSyncStatus"
       )
+      .eq("owner_id", user?.owner_id ?? user?.id ?? "")
       .order("name");
 
     setIcalProperties(data || []);
@@ -128,7 +145,7 @@ export default function SettingsPage() {
   if (!user) return null;
 
   const badge = ROLE_BADGE[user.role] || ROLE_BADGE.booker;
-  const canManageSync = user.role === "owner" || user.role === "ADMIN";
+  const canManageSync = isOwnerRole(user.role);
 
   return (
     <div
@@ -333,8 +350,47 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* iCal Auto-Sync section — owner/ADMIN only */}
-        {canManageSync && (
+        {/* Account-level iCal switch — owners only */}
+        {canManageSync && account && (
+          <div className="mb-5 rounded-2xl bg-[var(--brand-surface)] p-7 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+            <div className="flex items-start justify-between gap-6">
+              <div>
+                <h2 className="mb-1 text-base font-bold">
+                  Calendar sync (iCal)
+                </h2>
+                <p className="text-[13px] text-[var(--brand-text-muted)]">
+                  Sync bookings with Airbnb and other sites using iCal links.
+                  Turn this off if you take bookings only through Integrio:
+                  iCal links, the iCal Sync page and auto-sync will be hidden.
+                  Your saved iCal URLs are kept.
+                </p>
+                {icalError && (
+                  <p className="mt-2 text-[13px] text-[var(--rausch)]">{icalError}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={icalEnabled}
+                aria-label="Use iCal calendar sync"
+                disabled={savingIcal}
+                onClick={handleIcalToggle}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+                  icalEnabled ? "bg-[var(--rausch)]" : "bg-[var(--line-2)]"
+                }`}
+              >
+                <span
+                  className={`absolute top-[3px] size-[18px] rounded-full bg-white shadow transition-[left] ${
+                    icalEnabled ? "left-[23px]" : "left-[3px]"
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* iCal Auto-Sync section — owners only, when iCal is on */}
+        {canManageSync && icalEnabled && (
           <div
             style={{
               background: "var(--brand-surface, white)",
@@ -442,7 +498,7 @@ export default function SettingsPage() {
                         borderRadius: 999,
                         border: "none",
                         background: p.autoSyncEnabled
-                          ? "#2cb5b0"
+                          ? "var(--rausch)"
                           : "var(--brand-border, #e8edf3)",
                         position: "relative",
                         cursor: !p.airbnbIcalUrl ? "not-allowed" : "pointer",

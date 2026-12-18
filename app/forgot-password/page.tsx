@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
           <>
             <div className="login-header">
               <h1>Forgot password?</h1>
-              <p>Enter your email and we'll send you a reset link</p>
+              <p>Enter your email and we&apos;ll send you a reset link</p>
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">

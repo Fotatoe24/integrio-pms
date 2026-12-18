@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomInt } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { hashPassword } from "@/lib/auth";
-import nodemailer from "nodemailer";
 
 function generateTempPassword(length = 10) {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
   return Array.from(
     { length },
-    () => chars[Math.floor(Math.random() * chars.length)]
+    () => chars[randomInt(chars.length)]
   ).join("");
 }
 

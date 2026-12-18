@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
-import { hashPassword, verifyToken, createToken } from '@/lib/auth'
+import { hashPassword, verifyPassword, verifyToken, createToken } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,10 +13,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Session expired' }, { status: 401 })
     }
 
-    const { newPassword } = await req.json()
-    if (!newPassword || newPassword.length < 6) {
+    const { currentPassword, newPassword } = await req.json()
+    if (!newPassword || newPassword.length < 8) {
       return NextResponse.json(
-        { error: 'Password must be at least 6 characters' },
+        { error: 'New password must be at least 8 characters.' },
+        { status: 400 }
+      )
+    }
+
+    const { data: dbUser } = await supabaseAdmin
+      .from('User')
+      .select('password')
+      .eq('id', payload.id)
+      .single()
+
+    if (!dbUser || !(await verifyPassword(currentPassword ?? '', dbUser.password))) {
+      return NextResponse.json(
+        { error: 'Current password is incorrect.' },
         { status: 400 }
       )
     }
@@ -25,7 +38,12 @@ export async function POST(req: NextRequest) {
 
     const { error } = await supabaseAdmin
       .from('User')
-      .update({ password: hashed, mustChangePassword: false })
+      .update({
+        password: hashed,
+        mustChangePassword: false,
+        temp_password: null,
+        status: 'active',
+      })
       .eq('id', payload.id)
 
     if (error) {
