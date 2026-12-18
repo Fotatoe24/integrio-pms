@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, logout, IntegrioUser } from "@/lib/session";
+import { requireRole, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 interface ExpenseNote {
@@ -397,92 +397,9 @@ export default function AuditorPage() {
   if (!user) return null;
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--brand-bg)",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
-      {/* Header */}
+    <div>
       <div
-        style={{
-          background: "var(--brand-surface)",
-          borderBottom: "1px solid var(--brand-border)",
-          padding: "0 32px",
-          height: 64,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img
-            src="/blacklogo.png"
-            alt="Integrio"
-            className="w-20 sm:w-20 h-auto block dark:hidden"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
-          />
-          <img
-            src="/darktrans.png"
-            alt="Integrio"
-            className="w-20 sm:w-20 h-auto hidden dark:block"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
-          />
-
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              background: "#fff3cd",
-              color: "#856404",
-              borderRadius: 20,
-              padding: "3px 10px",
-            }}
-          >
-            Auditor
-          </span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>{user.name}</span>
-
-          <a
-            href="/settings"
-            style={{
-              fontSize: 13,
-              color: "var(--brand-text-muted)",
-              border: "1.5px solid var(--brand-border)",
-              borderRadius: 8,
-              padding: "6px 14px",
-              textDecoration: "none",
-            }}
-          >
-            Settings
-          </a>
-
-          <button
-            onClick={logout}
-            style={{
-              fontSize: 13,
-              color: "var(--brand-text-muted)",
-              background: "none",
-              border: "1.5px solid var(--brand-border)",
-              borderRadius: 8,
-              padding: "6px 14px",
-              cursor: "pointer",
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{ maxWidth: 960, margin: "0 auto", padding: "32px 24px 80px" }}
+        style={{ maxWidth: 960 }}
       >
         <div
           style={{
@@ -1247,7 +1164,7 @@ export default function AuditorPage() {
                                   fontWeight: 600,
                                   border: "1.5px solid #fecaca",
                                   background: "var(--brand-surface, white)",
-                                  color: "var(--brand-danger)",
+                                  color: "var(--danger)",
                                   cursor: "pointer",
                                 }}
                               >
@@ -1688,12 +1605,12 @@ export default function AuditorPage() {
               {expError && (
                 <div
                   style={{
-                    background: "var(--brand-error)",
+                    background: "color-mix(in srgb, var(--danger) 12%, transparent)",
                     border: "1px solid #fecaca",
                     borderRadius: 8,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "var(--brand-error-text)",
+                    color: "var(--danger)",
                   }}
                 >
                   {expError}

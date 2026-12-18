@@ -639,22 +639,22 @@ export default function UnitCalendar({
       <style>{`
 
         .evcal {
-          --ec-rose: #E8325A;
+          --ec-rose: var(--brand-accent);
           --ec-blue: #3B71E8;
           --ec-violet: #7C5CE7;
           --ec-green: #0D9E6E;
-          --ec-ink: #1A1A22;
-          --ec-gray: #6E7280;
-          --ec-gray2: #A0A4B0;
-          --ec-line: #EAECF0;
-          --ec-line2: #D8DCE4;
-          --ec-bg: #F6F7FB;
-          --ec-bg2: #ECEEF4;
-          --ec-card: #FFFFFF;
-          --ec-weekend: #F2F3F8;
-          --ec-today-tint: rgba(232,50,90,.06);
-          --ec-shadow: 0 4px 20px rgba(0,0,0,.08);
-          --ec-shadow-s: 0 2px 8px rgba(0,0,0,.05);
+          --ec-ink: var(--brand-text);
+          --ec-gray: var(--brand-text-muted);
+          --ec-gray2: var(--gray);
+          --ec-line: var(--brand-border);
+          --ec-line2: var(--line-2);
+          --ec-bg: var(--bg-2);
+          --ec-bg2: var(--bg-2);
+          --ec-card: var(--brand-surface);
+          --ec-weekend: color-mix(in srgb, var(--bg-2) 70%, var(--brand-surface));
+          --ec-today-tint: color-mix(in srgb, var(--brand-accent) 8%, transparent);
+          --ec-shadow: var(--shadow);
+          --ec-shadow-s: var(--shadow-s);
           --ec-day: #0D9E6E; --ec-day-bg: rgba(13,158,110,.12);
           --ec-night: #7C5CE7; --ec-night-bg: rgba(124,92,231,.12);
           --ec-full: #3B71E8; --ec-full-bg: rgba(59,113,232,.12);

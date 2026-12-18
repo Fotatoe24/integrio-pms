@@ -1,0 +1,153 @@
+// Sidebar navigation for every role, in one place. AppShell shows the
+// section for the signed-in role and hides links the role can't open.
+import {
+  Building2,
+  CalendarDays,
+  ChartColumn,
+  ClipboardCheck,
+  CreditCard,
+  Flag,
+  HandCoins,
+  House,
+  LayoutGrid,
+  ListChecks,
+  NotebookTabs,
+  Receipt,
+  RefreshCw,
+  ScrollText,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { normalizeRole } from "@/lib/roles";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Only shown when the account has iCal sync switched on. */
+  ical?: boolean;
+  /** Shows the red-flag count badge. */
+  flags?: boolean;
+}
+
+export interface NavSection {
+  title?: string;
+  items: NavItem[];
+}
+
+const OWNER_NAV: NavSection[] = [
+  {
+    items: [
+      { href: "/owner", label: "Overview", icon: LayoutGrid },
+      { href: "/owner/redflags", label: "Red flags", icon: Flag, flags: true },
+    ],
+  },
+  {
+    title: "Bookings",
+    items: [
+      { href: "/dashboard/bookings", label: "Bookings", icon: NotebookTabs },
+      { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/dashboard/guests", label: "Guests", icon: Users },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
+      { href: "/owner/payments", label: "Payments", icon: CreditCard },
+      { href: "/owner/expenses", label: "Expenses", icon: Wallet },
+      { href: "/owner/expense-requests", label: "Expense requests", icon: HandCoins },
+      { href: "/owner/bills", label: "Bills", icon: Receipt },
+      { href: "/dashboard/financials", label: "Financials", icon: ScrollText },
+      { href: "/dashboard/reports", label: "Reports", icon: ChartColumn },
+    ],
+  },
+  {
+    title: "Setup",
+    items: [
+      { href: "/dashboard/properties", label: "Properties", icon: House },
+      { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, ical: true },
+      { href: "/owner/checklist", label: "Checklist", icon: ClipboardCheck },
+      { href: "/owner/employees", label: "Team", icon: Users },
+      { href: "/owner/receivers", label: "Receivers", icon: UserRound },
+    ],
+  },
+];
+
+const STAFF_NAV: NavSection[] = [
+  {
+    items: [
+      { href: "/dashboard", label: "Overview", icon: LayoutGrid },
+      { href: "/dashboard/bookings", label: "Bookings", icon: NotebookTabs },
+      { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/dashboard/guests", label: "Guests", icon: Users },
+      { href: "/dashboard/properties", label: "Properties", icon: House },
+      { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, ical: true },
+    ],
+  },
+];
+
+const HOUSEKEEPING_NAV: NavSection[] = [
+  {
+    items: [
+      { href: "/housekeeping", label: "Today's work", icon: ListChecks },
+      { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
+    ],
+  },
+];
+
+const AUDITOR_NAV: NavSection[] = [
+  { items: [{ href: "/auditor", label: "Audit", icon: ScrollText }] },
+];
+
+const ADMIN_NAV: NavSection[] = [
+  {
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutGrid },
+      { href: "/admin/accounts", label: "Accounts", icon: Building2 },
+      { href: "/admin/users", label: "Users", icon: Users },
+    ],
+  },
+];
+
+export function navFor(role: string | null | undefined): NavSection[] {
+  switch (normalizeRole(role)) {
+    case "SUPER_ADMIN":
+      return ADMIN_NAV;
+    case "OWNER_ADMIN":
+    case "CO_OWNER":
+    case "ADMIN":
+      return OWNER_NAV;
+    case "HOUSEKEEPING":
+      return HOUSEKEEPING_NAV;
+    case "AUDITOR":
+      return AUDITOR_NAV;
+    case "BOOKER":
+    case "STAFF":
+      return STAFF_NAV;
+    default:
+      return [];
+  }
+}
+
+const EXTRA_TITLES: Record<string, string> = {
+  "/settings": "Settings",
+  "/owner/bookings": "Bookings",
+  "/owner/calendar": "Calendar",
+};
+
+export function isActive(pathname: string, href: string) {
+  // Section home pages only match exactly; everything else matches its subtree.
+  if (["/owner", "/dashboard", "/admin"].includes(href)) return pathname === href;
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+/** Title for the current page: the matching nav item, or a known extra. */
+export function titleFor(pathname: string, sections: NavSection[]): string {
+  const items = sections.flatMap((s) => s.items);
+  const match = items
+    .filter((i) => isActive(pathname, i.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return match?.label ?? EXTRA_TITLES[pathname] ?? "Integrio";
+}

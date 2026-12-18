@@ -796,7 +796,7 @@ export default function BookingsPage() {
             disabled={properties.length === 0}
             style={{
               background:
-                "linear-gradient(135deg, var(--brand-accent-dark), var(--brand-accent))",
+                "var(--brand-gradient)",
               color: "white",
               border: "none",
               borderRadius: 10,
@@ -1181,7 +1181,7 @@ export default function BookingsPage() {
                           height: 40,
                           borderRadius: 10,
                           background:
-                            "linear-gradient(135deg, var(--brand-accent-dark), var(--brand-accent))",
+                            "var(--brand-gradient)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -2508,7 +2508,7 @@ export default function BookingsPage() {
                     flex: 2,
                     padding: "12px",
                     background:
-                      "linear-gradient(135deg, var(--brand-accent-dark), var(--brand-accent))",
+                      "var(--brand-gradient)",
                     border: "none",
                     borderRadius: 10,
                     color: "white",

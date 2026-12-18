@@ -9,15 +9,6 @@ import { isOwnerRole } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
 import { dashboardGet } from "@/lib/account-data";
 
-const ROLE_HOME: Record<string, string> = {
-  owner: "/owner",
-  booker: "/dashboard",
-  auditor: "/auditor",
-  housekeeping: "/housekeeping",
-  ADMIN: "/owner",
-  STAFF: "/dashboard",
-};
-
 const ROLE_BADGE: Record<string, { bg: string; color: string; label: string }> =
   {
     owner: { bg: "#e8d5f5", color: "#5a2d82", label: "Owner" },
@@ -142,74 +133,9 @@ export default function SettingsPage() {
   const canManageSync = isOwnerRole(user.role);
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--brand-bg)",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
-      {/* Header */}
+    <div>
       <div
-        style={{
-          background: "var(--brand-surface, white)",
-          borderBottom: "1px solid var(--brand-border)",
-          padding: "0 32px",
-          height: 64,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {/* Logo — swaps with theme via Tailwind's dark: variant */}
-          <img
-            src="/blacklogo.png"
-            alt="Integrio"
-            className="w-20 sm:w-20 h-auto block dark:hidden"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
-          />
-          <img
-            src="/darktrans.png"
-            alt="Integrio"
-            className="w-20 sm:w-20 h-auto hidden dark:block"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
-          />
-
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              background: badge.bg,
-              color: badge.color,
-              borderRadius: 20,
-              padding: "3px 10px",
-            }}
-          >
-            {badge.label}
-          </span>
-        </div>
-
-        <a
-          href={ROLE_HOME[user.role] || "/dashboard"}
-          style={{
-            fontSize: 13,
-            color: "var(--brand-text-muted)",
-            border: "1.5px solid var(--brand-border)",
-            borderRadius: 8,
-            padding: "6px 14px",
-            textDecoration: "none",
-          }}
-        >
-          ← Back to dashboard
-        </a>
-      </div>
-
-      <div
-        style={{ maxWidth: 720, margin: "0 auto", padding: "32px 24px 80px" }}
+        style={{ maxWidth: 720 }}
       >
         <div style={{ marginBottom: 28 }}>
           <h1

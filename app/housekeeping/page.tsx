@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, logout, IntegrioUser } from "@/lib/session";
+import { requireRole, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 type Tab = "Schedule" | "Checklist" | "Expenses";
@@ -367,113 +367,9 @@ export default function HousekeepingPage() {
   if (!user) return null;
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--brand-bg)",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
-      {/* Header */}
+    <div>
       <div
-        style={{
-          background: "var(--brand-surface)",
-          borderBottom: "1px solid var(--brand-border)",
-          padding: "0 32px",
-          height: 64,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img
-            src="/blacklogo.png"
-            alt="Integrio"
-            className="w-20 sm:w-20 h-auto block dark:hidden"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
-          />
-          <img
-            src="/darktrans.png"
-            alt="Integrio"
-            className="w-20 sm:w-20 h-auto hidden dark:block"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.25))" }}
-          />
-
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              background: "#d1ecf1",
-              color: "#0c5460",
-              borderRadius: 20,
-              padding: "3px 10px",
-            }}
-          >
-            Housekeeping
-          </span>
-
-          {/* Time in/out badge — read-only, no button */}
-          {timeIn && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                fontSize: 12,
-                fontWeight: 600,
-                background: isLate ? "#fff3cd" : "#d4edda",
-                color: isLate ? "#856404" : "#155724",
-                borderRadius: 20,
-                padding: "3px 12px",
-              }}
-            >
-              {isLate ? "⏰ Late in" : "✓ On time"} {formatTime(timeIn)} · Out{" "}
-              {formatTime(timeOut)}
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span style={{ fontSize: 13, color: "var(--brand-text)" }}>
-            {user.name}
-          </span>
-
-          <a
-            href="/settings"
-            style={{
-              fontSize: 13,
-              color: "var(--brand-text)",
-              border: "1.5px solid var(--brand-border)",
-              borderRadius: 8,
-              padding: "6px 14px",
-              textDecoration: "none",
-            }}
-          >
-            Settings
-          </a>
-          <button
-            onClick={logout}
-            style={{
-              fontSize: 13,
-              color: "var(--brand-text-muted)",
-              background: "none",
-              border: "1.5px solid var(--brand-border)",
-              borderRadius: 8,
-              padding: "6px 14px",
-              cursor: "pointer",
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{ maxWidth: 900, margin: "0 auto", padding: "32px 24px 80px" }}
+        style={{ maxWidth: 900 }}
       >
         {/* Title */}
         <div style={{ marginBottom: 24 }}>
@@ -490,6 +386,27 @@ export default function HousekeepingPage() {
           <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
             Schedule, checklist, and expense notes
           </p>
+          {/* Time in/out badge — read-only, no button */}
+          {timeIn && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                fontSize: 12,
+                fontWeight: 600,
+                marginTop: 10,
+                width: "fit-content",
+                background: isLate ? "color-mix(in srgb, var(--amber) 15%, transparent)" : "color-mix(in srgb, var(--green) 15%, transparent)",
+                color: isLate ? "var(--amber)" : "var(--green)",
+                borderRadius: 20,
+                padding: "3px 12px",
+              }}
+            >
+              {isLate ? "⏰ Late in" : "✓ On time"} {formatTime(timeIn)} · Out{" "}
+              {formatTime(timeOut)}
+            </div>
+          )}
         </div>
 
         {/* Tabs */}
