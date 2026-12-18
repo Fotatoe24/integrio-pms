@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { getCurrentUser } from "@/lib/session";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonCards } from "@/components/ui/Skeleton";
 import { useAccountSettings } from "@/lib/features";
@@ -78,35 +76,16 @@ export default function PropertiesPage() {
     setSaving(true);
     setError("");
 
-    if (editingId) {
-      const { error } = await supabase
-        .from("Property")
-        .update({
-          name: form.name,
-          address: form.address,
-          description: form.description || null,
-          airbnbIcalUrl: form.airbnbIcalUrl || null,
-        })
-        .eq("id", editingId);
-      if (error) {
-        setError(error.message);
-        setSaving(false);
-        return;
-      }
-    } else {
-      const user = getCurrentUser();
-      const { error } = await supabase.from("Property").insert({
-        owner_id: user?.owner_id ?? user?.id ?? null,
-        name: form.name,
-        address: form.address,
-        description: form.description || null,
-        airbnbIcalUrl: form.airbnbIcalUrl || null,
-      });
-      if (error) {
-        setError(error.message);
-        setSaving(false);
-        return;
-      }
+    const res = await fetch("/api/properties", {
+      method: editingId ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editingId ? { id: editingId, ...form } : form),
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error || "Could not save the property. Please try again.");
+      setSaving(false);
+      return;
     }
 
     setSaving(false);
@@ -117,8 +96,13 @@ export default function PropertiesPage() {
   async function handleDelete(id: string) {
     if (!confirm("Delete this property? This cannot be undone.")) return;
     setDeleting(id);
-    await supabase.from("Property").delete().eq("id", id);
+    const res = await fetch(`/api/properties?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     setDeleting(null);
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      alert(json.error || "Could not delete the property.");
+      return;
+    }
     loadProperties();
   }
 
@@ -277,6 +261,8 @@ export default function PropertiesPage() {
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
                       onClick={() => openEdit(p)}
+                      aria-label={`Edit ${p.name}`}
+                      title="Edit"
                       style={{
                         background: "rgba(255,255,255,0.1)",
                         border: "none",
@@ -306,6 +292,8 @@ export default function PropertiesPage() {
                     </button>
                     <button
                       onClick={() => handleDelete(p.id)}
+                      aria-label={`Delete ${p.name}`}
+                      title="Delete"
                       disabled={deleting === p.id}
                       style={{
                         background: "rgba(231,76,60,0.2)",
