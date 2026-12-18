@@ -145,7 +145,7 @@ export default function SettingsPage() {
     <div
       style={{
         minHeight: "100vh",
-        background: "var(--brand-bg, #f0f4f8)",
+        background: "var(--brand-bg)",
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
@@ -153,7 +153,7 @@ export default function SettingsPage() {
       <div
         style={{
           background: "var(--brand-surface, white)",
-          borderBottom: "1px solid var(--brand-border, #e8edf3)",
+          borderBottom: "1px solid var(--brand-border)",
           padding: "0 32px",
           height: 64,
           display: "flex",
@@ -197,8 +197,8 @@ export default function SettingsPage() {
           href={ROLE_HOME[user.role] || "/dashboard"}
           style={{
             fontSize: 13,
-            color: "var(--brand-text-muted, #8896a5)",
-            border: "1.5px solid var(--brand-border, #e8edf3)",
+            color: "var(--brand-text-muted)",
+            border: "1.5px solid var(--brand-border)",
             borderRadius: 8,
             padding: "6px 14px",
             textDecoration: "none",
@@ -216,14 +216,14 @@ export default function SettingsPage() {
             style={{
               fontSize: 24,
               fontWeight: 700,
-              color: "var(--brand-text, #1a2744)",
+              color: "var(--brand-text)",
               marginBottom: 4,
             }}
           >
             Settings
           </h1>
           <p
-            style={{ color: "var(--brand-text-muted, #8896a5)", fontSize: 14 }}
+            style={{ color: "var(--brand-text-muted)", fontSize: 14 }}
           >
             Manage your account preferences
           </p>
@@ -252,7 +252,7 @@ export default function SettingsPage() {
                 style={{
                   fontSize: 16,
                   fontWeight: 700,
-                  color: "var(--brand-text, #1a2744)",
+                  color: "var(--brand-text)",
                   marginBottom: 4,
                 }}
               >
@@ -261,7 +261,7 @@ export default function SettingsPage() {
               <p
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 Choose how Integrio looks on this and all your devices
@@ -299,8 +299,8 @@ export default function SettingsPage() {
                   borderRadius: 12,
                   border:
                     theme === opt.value
-                      ? "2px solid #2cb5b0"
-                      : "1.5px solid var(--brand-border, #e8edf3)",
+                      ? "2px solid var(--brand-accent)"
+                      : "1.5px solid var(--brand-border)",
                   background:
                     theme === opt.value
                       ? "rgba(44,181,176,0.08)"
@@ -318,7 +318,7 @@ export default function SettingsPage() {
                   style={{
                     fontSize: 14,
                     fontWeight: 700,
-                    color: "var(--brand-text, #1a2744)",
+                    color: "var(--brand-text)",
                   }}
                 >
                   {opt.label}
@@ -326,7 +326,7 @@ export default function SettingsPage() {
                 <span
                   style={{
                     fontSize: 11,
-                    color: "var(--brand-text-muted, #8896a5)",
+                    color: "var(--brand-text-muted)",
                     textAlign: "center",
                   }}
                 >
@@ -334,7 +334,7 @@ export default function SettingsPage() {
                 </span>
                 {theme === opt.value && (
                   <span
-                    style={{ fontSize: 11, fontWeight: 600, color: "#2cb5b0" }}
+                    style={{ fontSize: 11, fontWeight: 600, color: "var(--brand-accent)" }}
                   >
                     Active
                   </span>
@@ -359,7 +359,7 @@ export default function SettingsPage() {
                   Your saved iCal URLs are kept.
                 </p>
                 {icalError && (
-                  <p className="mt-2 text-[13px] text-[var(--rausch)]">{icalError}</p>
+                  <p className="mt-2 text-[13px] text-[var(--danger)]">{icalError}</p>
                 )}
               </div>
               <button
@@ -370,7 +370,7 @@ export default function SettingsPage() {
                 disabled={savingIcal}
                 onClick={handleIcalToggle}
                 className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-                  icalEnabled ? "bg-[var(--rausch)]" : "bg-[var(--line-2)]"
+                  icalEnabled ? "bg-[var(--brand-accent)]" : "bg-[var(--line-2)]"
                 }`}
               >
                 <span
@@ -399,7 +399,7 @@ export default function SettingsPage() {
                 style={{
                   fontSize: 16,
                   fontWeight: 700,
-                  color: "var(--brand-text, #1a2744)",
+                  color: "var(--brand-text)",
                   marginBottom: 4,
                 }}
               >
@@ -408,7 +408,7 @@ export default function SettingsPage() {
               <p
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 Automatically pull bookings from Airbnb every few hours instead
@@ -420,7 +420,7 @@ export default function SettingsPage() {
               <p
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 Loading properties…
@@ -429,7 +429,7 @@ export default function SettingsPage() {
               <p
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 No properties found.
@@ -448,7 +448,7 @@ export default function SettingsPage() {
                       paddingBottom: 16,
                       borderBottom:
                         i < icalProperties.length - 1
-                          ? "1px solid var(--brand-border, #e8edf3)"
+                          ? "1px solid var(--brand-border)"
                           : "none",
                     }}
                   >
@@ -457,7 +457,7 @@ export default function SettingsPage() {
                         style={{
                           fontSize: 14,
                           fontWeight: 600,
-                          color: "var(--brand-text, #1a2744)",
+                          color: "var(--brand-text)",
                         }}
                       >
                         {p.name}
@@ -465,7 +465,7 @@ export default function SettingsPage() {
                       <div
                         style={{
                           fontSize: 12,
-                          color: "var(--brand-text-muted, #8896a5)",
+                          color: "var(--brand-text-muted)",
                           marginTop: 2,
                         }}
                       >
@@ -492,8 +492,8 @@ export default function SettingsPage() {
                         borderRadius: 999,
                         border: "none",
                         background: p.autoSyncEnabled
-                          ? "var(--rausch)"
-                          : "var(--brand-border, #e8edf3)",
+                          ? "var(--brand-accent)"
+                          : "var(--brand-border)",
                         position: "relative",
                         cursor: !p.airbnbIcalUrl ? "not-allowed" : "pointer",
                         opacity: !p.airbnbIcalUrl
@@ -514,7 +514,7 @@ export default function SettingsPage() {
                           width: 18,
                           height: 18,
                           borderRadius: "50%",
-                          background: "white",
+                          background: "var(--brand-surface)",
                           boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
                           transition: "left 0.15s",
                         }}
@@ -540,7 +540,7 @@ export default function SettingsPage() {
             style={{
               fontSize: 16,
               fontWeight: 700,
-              color: "var(--brand-text, #1a2744)",
+              color: "var(--brand-text)",
               marginBottom: 20,
             }}
           >
@@ -557,7 +557,7 @@ export default function SettingsPage() {
               <span
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 Name
@@ -566,7 +566,7 @@ export default function SettingsPage() {
                 style={{
                   fontSize: 14,
                   fontWeight: 600,
-                  color: "var(--brand-text, #1a2744)",
+                  color: "var(--brand-text)",
                 }}
               >
                 {user.name}
@@ -582,7 +582,7 @@ export default function SettingsPage() {
               <span
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 Email
@@ -591,7 +591,7 @@ export default function SettingsPage() {
                 style={{
                   fontSize: 14,
                   fontWeight: 600,
-                  color: "var(--brand-text, #1a2744)",
+                  color: "var(--brand-text)",
                 }}
               >
                 {user.email}
@@ -607,7 +607,7 @@ export default function SettingsPage() {
               <span
                 style={{
                   fontSize: 13,
-                  color: "var(--brand-text-muted, #8896a5)",
+                  color: "var(--brand-text-muted)",
                 }}
               >
                 Role
@@ -628,7 +628,7 @@ export default function SettingsPage() {
             <div
               style={{
                 paddingTop: 8,
-                borderTop: "1px solid var(--brand-border, #e8edf3)",
+                borderTop: "1px solid var(--brand-border)",
               }}
             >
               <a
@@ -637,7 +637,7 @@ export default function SettingsPage() {
                   display: "inline-block",
                   fontSize: 13,
                   fontWeight: 600,
-                  color: "#2cb5b0",
+                  color: "var(--brand-accent)",
                   textDecoration: "none",
                   marginTop: 12,
                 }}

@@ -27,8 +27,8 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
 const STATUS_TONES: Record<string, string> = {
   active: "bg-[var(--green)]/13 text-[var(--green)]",
   invited: "bg-[var(--amber)]/15 text-[var(--amber)]",
-  revoked: "bg-[var(--rausch)]/14 text-[var(--rausch)]",
-  suspended: "bg-[var(--rausch)]/14 text-[var(--rausch)]",
+  revoked: "bg-[var(--danger)]/14 text-[var(--danger)]",
+  suspended: "bg-[var(--danger)]/14 text-[var(--danger)]",
 };
 
 export function StatusPill({ status }: { status: string }) {
@@ -65,7 +65,7 @@ export function Switch({
       onClick={onChange}
       className={cn(
         "relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50",
-        checked ? "bg-[var(--rausch)]" : "bg-[var(--line-2)]"
+        checked ? "bg-[var(--brand-accent)]" : "bg-[var(--line-2)]"
       )}
     >
       <span
@@ -83,7 +83,7 @@ export function ErrorBanner({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="mb-4 rounded-xl border border-[var(--rausch)]/30 bg-[var(--rausch)]/10 px-4 py-3 text-sm text-[var(--rausch)]"
+      className="mb-4 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-4 py-3 text-sm text-[var(--danger)]"
     >
       {message}
     </div>

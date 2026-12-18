@@ -127,7 +127,7 @@ export default function OwnerChecklistPage() {
           onClick={handleCreateChecklist}
           disabled={creatingChecklist || !newChecklistTitle.trim() || !newChecklistItems.trim()}
           style={{
-            background: creatingChecklist || !newChecklistTitle.trim() || !newChecklistItems.trim() ? "var(--brand-border)" : "var(--rausch)",
+            background: creatingChecklist || !newChecklistTitle.trim() || !newChecklistItems.trim() ? "var(--brand-border)" : "var(--brand-primary)",
             color: creatingChecklist || !newChecklistTitle.trim() || !newChecklistItems.trim() ? "var(--brand-text-muted)" : "white",
             border: "none",
             borderRadius: 12,
@@ -197,7 +197,7 @@ export default function OwnerChecklistPage() {
                     disabled={savingChecklist}
                     style={{
                       padding: "8px 18px",
-                      background: "var(--rausch)",
+                      background: "var(--brand-primary)",
                       border: "none",
                       borderRadius: 10,
                       color: "white",
@@ -237,9 +237,9 @@ export default function OwnerChecklistPage() {
                         borderRadius: 10,
                         fontSize: 12,
                         fontWeight: 700,
-                        border: "1px solid rgba(255,56,92,.3)",
-                        background: "rgba(255,56,92,.08)",
-                        color: "var(--rausch)",
+                        border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+                        background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+                        color: "var(--danger)",
                         cursor: "pointer",
                       }}
                     >

@@ -108,7 +108,7 @@ export default function AdminUsersPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name, email, username or account"
             aria-label="Search users"
-            className="w-full rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[var(--rausch)]"
+            className="w-full rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[var(--brand-accent)]"
           />
         </label>
         <select
@@ -212,7 +212,7 @@ export default function AdminUsersPage() {
                                   patch(u, "set_status", "revoked");
                                 }
                               }}
-                              className="btn-owner text-[var(--rausch)]!"
+                              className="btn-owner text-[var(--danger)]!"
                             >
                               Revoke
                             </button>

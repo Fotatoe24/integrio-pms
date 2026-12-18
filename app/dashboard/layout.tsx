@@ -158,16 +158,16 @@ export default function DashboardLayout({
                         className={cn(
                           "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                           active
-                            ? "bg-[var(--rausch)]/15 text-white"
+                            ? "bg-[var(--brand-accent)]/15 text-white"
                             : "text-white/60 hover:bg-white/5 hover:text-white"
                         )}
                       >
                         {active && (
-                          <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-[var(--rausch)]" />
+                          <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-[var(--brand-accent)]" />
                         )}
                         <Icon
                           size={18}
-                          className={active ? "text-[var(--rausch)]" : undefined}
+                          className={active ? "text-[var(--brand-accent)]" : undefined}
                         />
                         {item.label}
                       </Link>
@@ -188,7 +188,7 @@ export default function DashboardLayout({
             Settings
           </Link>
           <div className="flex items-center gap-3 rounded-lg bg-white/5 p-2.5">
-            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--rausch)] text-sm font-bold">
+            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-[image:var(--brand-gradient)] text-sm font-bold">
               {user?.name?.charAt(0).toUpperCase() ?? "·"}
             </div>
             <div className="min-w-0 flex-1">
@@ -200,7 +200,7 @@ export default function DashboardLayout({
               onClick={logout}
               title="Sign out"
               aria-label="Sign out"
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-white/50 transition-colors hover:bg-[var(--rausch)]/20 hover:text-[var(--rausch)]"
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-white/50 transition-colors hover:bg-[var(--danger)]/20 hover:text-[var(--danger)]"
             >
               <LogOut size={16} />
             </button>

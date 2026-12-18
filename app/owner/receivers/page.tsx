@@ -56,7 +56,7 @@ export default function OwnerReceiversPage() {
             onClick={handleAddReceiver}
             disabled={addingReceiver || !newReceiverName.trim()}
             style={{
-              background: addingReceiver || !newReceiverName.trim() ? "var(--brand-border)" : "var(--rausch)",
+              background: addingReceiver || !newReceiverName.trim() ? "var(--brand-border)" : "var(--brand-primary)",
               color: addingReceiver || !newReceiverName.trim() ? "var(--brand-text-muted)" : "white",
               border: "none",
               borderRadius: 12,
@@ -113,9 +113,9 @@ export default function OwnerReceiversPage() {
                   borderRadius: 10,
                   fontSize: 12,
                   fontWeight: 700,
-                  border: "1px solid rgba(255,56,92,.3)",
-                  background: "rgba(255,56,92,.08)",
-                  color: "var(--rausch)",
+                  border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+                  background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+                  color: "var(--danger)",
                   cursor: "pointer",
                 }}
               >

@@ -17,7 +17,7 @@ export function IcalDisabledNotice({ canEdit }: { canEdit: boolean }) {
       {canEdit && (
         <Link
           href="/settings"
-          className="inline-flex items-center rounded-xl bg-[var(--rausch)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+          className="inline-flex items-center rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
         >
           Turn it on in Settings
         </Link>

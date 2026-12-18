@@ -138,25 +138,25 @@ export default function GuestsPage() {
             label: "Guests Today",
             value: todayGuests,
             icon: "📅",
-            color: "#2cb5b0",
+            color: "var(--brand-accent)",
           },
           {
             label: "Guests This Week",
             value: weekGuests,
             icon: "📆",
-            color: "#1a2744",
+            color: "var(--brand-text)",
           },
           {
             label: "Guests This Month",
             value: monthGuests,
             icon: "🗓️",
-            color: "#27ae60",
+            color: "var(--green)",
           },
           {
             label: "Total Unique Guests",
             value: guests.length,
             icon: "👥",
-            color: "#8896a5",
+            color: "var(--brand-text-muted)",
           },
         ].map((card) => (
           <div
@@ -183,7 +183,7 @@ export default function GuestsPage() {
             <div
               style={{
                 fontSize: 12,
-                color: "#8896a5",
+                color: "var(--brand-text-muted)",
                 fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
@@ -206,7 +206,7 @@ export default function GuestsPage() {
             width: "100%",
             maxWidth: 400,
             padding: "10px 16px",
-            border: "1.5px solid #e8edf3",
+            border: "1.5px solid var(--brand-border)",
             borderRadius: 10,
             fontSize: 14,
             color: "var(--brand-text)",
@@ -218,7 +218,7 @@ export default function GuestsPage() {
 
       {/* Guest list */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "#8896a5" }}>
+        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
           Loading guests...
         </div>
       ) : filtered.length === 0 ? (
@@ -232,8 +232,8 @@ export default function GuestsPage() {
           }}
         >
           <div style={{ fontSize: 48, marginBottom: 16 }}>👥</div>
-          <h3 style={{ color: "#1a2744", marginBottom: 8 }}>No guests found</h3>
-          <p style={{ color: "#8896a5", fontSize: 14 }}>
+          <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>No guests found</h3>
+          <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
             Guests will appear here once bookings are added
           </p>
         </div>
@@ -251,7 +251,7 @@ export default function GuestsPage() {
               <tr
                 style={{
                   background: "var(--background)",
-                  borderBottom: "1px solid #e8edf3",
+                  borderBottom: "1px solid var(--brand-border)",
                 }}
               >
                 {[
@@ -284,7 +284,7 @@ export default function GuestsPage() {
                 <tr
                   key={i}
                   style={{
-                    borderBottom: "1px solid #f0f4f8",
+                    borderBottom: "1px solid var(--brand-border)",
                     transition: "background 0.15s",
                   }}
                 >
@@ -298,7 +298,7 @@ export default function GuestsPage() {
                           height: 36,
                           borderRadius: 10,
                           background:
-                            "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                            "var(--brand-gradient)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -325,7 +325,7 @@ export default function GuestsPage() {
                     style={{
                       padding: "14px 20px",
                       fontSize: 13,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                     }}
                   >
                     {g.guestEmail || "—"}
@@ -349,7 +349,7 @@ export default function GuestsPage() {
                       padding: "14px 20px",
                       fontSize: 13,
                       fontWeight: 600,
-                      color: "#1a2744",
+                      color: "var(--brand-text)",
                     }}
                   >
                     {g.totalNights}
@@ -358,7 +358,7 @@ export default function GuestsPage() {
                     style={{
                       padding: "14px 20px",
                       fontSize: 13,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                     }}
                   >
                     {g.properties.join(", ")}
@@ -367,7 +367,7 @@ export default function GuestsPage() {
                     style={{
                       padding: "14px 20px",
                       fontSize: 13,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                     }}
                   >
                     {new Date(g.lastStay).toLocaleDateString("en-PH", {

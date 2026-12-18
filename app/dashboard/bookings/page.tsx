@@ -1029,7 +1029,7 @@ export default function BookingsPage() {
                 fontWeight: 600,
                 border: "1.5px solid #fecaca",
                 background: "#fef2f2",
-                color: "#e74c3c",
+                color: "var(--danger)",
                 cursor: "pointer",
               }}
             >
@@ -1567,7 +1567,7 @@ export default function BookingsPage() {
                           fontWeight: 600,
                           border: "1.5px solid #fecaca",
                           background: "#fef2f2",
-                          color: "#e74c3c",
+                          color: "var(--danger)",
                           cursor: "pointer",
                         }}
                       >
@@ -2475,7 +2475,7 @@ export default function BookingsPage() {
                     borderRadius: 8,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "#e74c3c",
+                    color: "var(--danger)",
                   }}
                 >
                   {error}

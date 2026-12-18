@@ -84,7 +84,7 @@ export default function LoginPage() {
       className="min-h-screen w-full flex flex-col items-center justify-center px-4 py-10 font-sans"
       style={{
         background:
-          "linear-gradient(160deg, #1e3a5f 0%, #2f5d8c 45%, #4a90e2 100%)",
+          "linear-gradient(160deg, var(--navy) 0%, #2f5d8c 45%, var(--blue) 100%)",
       }}
     >
       {/* Logo */}
@@ -99,7 +99,7 @@ export default function LoginPage() {
 
       {/* Card */}
       <div className="w-full max-w-105 bg-white rounded-2xl shadow-2xl px-8 sm:px-9 py-9">
-        <h1 className="text-3xl sm:text-[26px] font-bold text-center text-[#1e3a5f] mb-7">
+        <h1 className="text-3xl sm:text-[26px] font-bold text-center text-[var(--navy)] mb-7">
           Login
         </h1>
 
@@ -121,7 +121,7 @@ export default function LoginPage() {
                 placeholder="Enter your email or username"
                 required
                 autoComplete="username"
-                className="w-full rounded-lg border border-gray-300 pl-4 pr-11 py-3 text-[15px] text-gray-800 placeholder-gray-400 outline-none transition-colors focus:border-[#4a90e2] focus:ring-2 focus:ring-[#4a90e2]/20"
+                className="w-full rounded-lg border border-gray-300 pl-4 pr-11 py-3 text-[15px] text-gray-800 placeholder-gray-400 outline-none transition-colors focus:border-[var(--teal)] focus:ring-2 focus:ring-[var(--teal)]/20"
               />
               <svg
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500"
@@ -155,7 +155,7 @@ export default function LoginPage() {
                 placeholder="Enter your password"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-gray-300 pl-4 pr-11 py-3 text-[15px] text-gray-800 placeholder-gray-400 outline-none transition-colors focus:border-[#4a90e2] focus:ring-2 focus:ring-[#4a90e2]/20"
+                className="w-full rounded-lg border border-gray-300 pl-4 pr-11 py-3 text-[15px] text-gray-800 placeholder-gray-400 outline-none transition-colors focus:border-[var(--teal)] focus:ring-2 focus:ring-[var(--teal)]/20"
               />
               <button
                 type="button"
@@ -194,7 +194,7 @@ export default function LoginPage() {
             <div className="text-right mt-1.5">
               <a
                 href="/forgot-password"
-                className="text-xs text-[#4a90e2] hover:underline"
+                className="text-xs text-[var(--teal)] hover:underline"
               >
                 Forgot password?
               </a>
@@ -225,7 +225,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#1e3a5f] hover:bg-[#264c79] disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-base rounded-lg py-3.5 mt-2 transition-colors flex items-center justify-center"
+            className="w-full bg-[var(--navy)] hover:bg-[var(--navy-hover)] disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-base rounded-lg py-3.5 mt-2 transition-colors flex items-center justify-center"
           >
             {loading ? (
               <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -238,7 +238,7 @@ export default function LoginPage() {
             Don&apos;t have an account?{" "}
             <a
               href="/signup"
-              className="text-[#4a90e2] font-semibold hover:underline"
+              className="text-[var(--teal)] font-semibold hover:underline"
             >
               Sign Up
             </a>

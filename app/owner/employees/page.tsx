@@ -58,8 +58,8 @@ export default function OwnerEmployeesPage() {
             setInviteSuccess("");
           }}
           style={{
-            background: "var(--rausch)",
-            border: "1px solid var(--rausch)",
+            background: "var(--brand-primary)",
+            border: "1px solid var(--brand-primary)",
             color: "white",
             borderRadius: 12,
             padding: "11px 20px",
@@ -186,9 +186,9 @@ export default function OwnerEmployeesPage() {
                       borderRadius: 10,
                       fontSize: 12,
                       fontWeight: 700,
-                      border: "1px solid rgba(255,56,92,.3)",
-                      background: "rgba(255,56,92,.08)",
-                      color: "var(--rausch)",
+                      border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+                      background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+                      color: "var(--danger)",
                       cursor: "pointer",
                     }}
                   >
@@ -258,7 +258,7 @@ export default function OwnerEmployeesPage() {
               </div>
 
               {inviteError && (
-                <div style={{ background: "rgba(255,56,92,.08)", border: "1px solid rgba(255,56,92,.3)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "var(--rausch)" }}>
+                <div style={{ background: "color-mix(in srgb, var(--danger) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "var(--danger)" }}>
                   {inviteError}
                 </div>
               )}
@@ -291,7 +291,7 @@ export default function OwnerEmployeesPage() {
                   style={{
                     flex: 2,
                     padding: 12,
-                    background: inviting || !inviteName.trim() || !inviteEmail.trim() ? "var(--brand-border)" : "var(--rausch)",
+                    background: inviting || !inviteName.trim() || !inviteEmail.trim() ? "var(--brand-border)" : "var(--brand-primary)",
                     border: "none",
                     borderRadius: 12,
                     color: inviting || !inviteName.trim() || !inviteEmail.trim() ? "var(--brand-text-muted)" : "white",

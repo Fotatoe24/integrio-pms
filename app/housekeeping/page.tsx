@@ -533,7 +533,7 @@ export default function HousekeepingPage() {
                 <span
                   style={{
                     background:
-                      activeTab === tab ? "var(--brand-bg)" : "#e74c3c",
+                      activeTab === tab ? "var(--brand-bg)" : "var(--danger)",
                     color: activeTab === tab ? "var(--brand-text)" : "white",
                     borderRadius: 20,
                     fontSize: 10,
@@ -640,7 +640,7 @@ export default function HousekeepingPage() {
                               style={{
                                 border: `1.5px solid ${
                                   c.unitNotReadyFlag
-                                    ? "#e74c3c"
+                                    ? "var(--danger)"
                                     : "var(--brand-border)"
                                 }`,
                                 borderRadius: 12,
@@ -716,7 +716,7 @@ export default function HousekeepingPage() {
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: "#e74c3c",
+                                        color: "var(--danger)",
                                         fontWeight: 600,
                                         marginTop: 4,
                                       }}
@@ -732,7 +732,7 @@ export default function HousekeepingPage() {
                                     marginTop: 10,
                                     fontSize: 12,
                                     fontWeight: 600,
-                                    color: "#e74c3c",
+                                    color: "var(--danger)",
                                     display: "flex",
                                     alignItems: "center",
                                     gap: 6,
@@ -870,7 +870,7 @@ export default function HousekeepingPage() {
                             : "1.5px solid var(--brand-border)",
                         background:
                           selectedPropertyId === p.id
-                            ? "linear-gradient(135deg, #1a2744, #2cb5b0)"
+                            ? "var(--brand-gradient)"
                             : "var(--brand-surface)",
                         color:
                           selectedPropertyId === p.id
@@ -1120,7 +1120,7 @@ export default function HousekeepingPage() {
                         background:
                           submitting || !content.trim()
                             ? "var(--brand-border)"
-                            : "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                            : "var(--brand-gradient)",
                         color:
                           submitting || !content.trim()
                             ? "var(--brand-text-muted)"
@@ -1253,7 +1253,7 @@ export default function HousekeepingPage() {
                               fontWeight: 600,
                               border: "1.5px solid #fecaca",
                               background: "#fef2f2",
-                              color: "#e74c3c",
+                              color: "var(--danger)",
                               cursor: "pointer",
                             }}
                           >

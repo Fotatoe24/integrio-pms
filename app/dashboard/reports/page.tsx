@@ -79,19 +79,19 @@ export default function ReportsPage() {
           style={{
             fontSize: 24,
             fontWeight: 700,
-            color: "#1a2744",
+            color: "var(--brand-text)",
             marginBottom: 4,
           }}
         >
           Reports
         </h1>
-        <p style={{ color: "#8896a5", fontSize: 14 }}>
+        <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
           6-month overview of bookings, guests and revenue
         </p>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "#8896a5" }}>
+        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
           Loading reports...
         </div>
       ) : (
@@ -99,7 +99,7 @@ export default function ReportsPage() {
           {/* Bookings chart */}
           <div
             style={{
-              background: "white",
+              background: "var(--brand-surface)",
               borderRadius: 16,
               padding: 28,
               boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
@@ -109,7 +109,7 @@ export default function ReportsPage() {
               style={{
                 fontSize: 16,
                 fontWeight: 700,
-                color: "#1a2744",
+                color: "var(--brand-text)",
                 marginBottom: 20,
               }}
             >
@@ -117,16 +117,16 @@ export default function ReportsPage() {
             </h2>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f4f8" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--bg-2)" />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 12, fill: "#8896a5" }}
+                  tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }}
                 />
-                <YAxis tick={{ fontSize: 12, fill: "#8896a5" }} />
+                <YAxis tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }} />
                 <Tooltip />
                 <Bar
                   dataKey="bookings"
-                  fill="#1a2744"
+                  fill="var(--brand-text)"
                   radius={[6, 6, 0, 0]}
                   name="Bookings"
                 />
@@ -137,7 +137,7 @@ export default function ReportsPage() {
           {/* Guests chart */}
           <div
             style={{
-              background: "white",
+              background: "var(--brand-surface)",
               borderRadius: 16,
               padding: 28,
               boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
@@ -147,7 +147,7 @@ export default function ReportsPage() {
               style={{
                 fontSize: 16,
                 fontWeight: 700,
-                color: "#1a2744",
+                color: "var(--brand-text)",
                 marginBottom: 20,
               }}
             >
@@ -155,16 +155,16 @@ export default function ReportsPage() {
             </h2>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f4f8" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--bg-2)" />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 12, fill: "#8896a5" }}
+                  tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }}
                 />
-                <YAxis tick={{ fontSize: 12, fill: "#8896a5" }} />
+                <YAxis tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }} />
                 <Tooltip />
                 <Bar
                   dataKey="guests"
-                  fill="#2cb5b0"
+                  fill="var(--brand-accent)"
                   radius={[6, 6, 0, 0]}
                   name="Guests"
                 />
@@ -175,7 +175,7 @@ export default function ReportsPage() {
           {/* Revenue chart */}
           <div
             style={{
-              background: "white",
+              background: "var(--brand-surface)",
               borderRadius: 16,
               padding: 28,
               boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
@@ -185,7 +185,7 @@ export default function ReportsPage() {
               style={{
                 fontSize: 16,
                 fontWeight: 700,
-                color: "#1a2744",
+                color: "var(--brand-text)",
                 marginBottom: 20,
               }}
             >
@@ -193,12 +193,12 @@ export default function ReportsPage() {
             </h2>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f4f8" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--bg-2)" />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 12, fill: "#8896a5" }}
+                  tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }}
                 />
-                <YAxis tick={{ fontSize: 12, fill: "#8896a5" }} />
+                <YAxis tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }} />
                 <Tooltip
                   formatter={(val: unknown) =>
                     `₱${(val as number).toLocaleString()}`
@@ -207,9 +207,9 @@ export default function ReportsPage() {
                 <Line
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#27ae60"
+                  stroke="var(--green)"
                   strokeWidth={3}
-                  dot={{ fill: "#27ae60", r: 5 }}
+                  dot={{ fill: "var(--green)", r: 5 }}
                   name="Revenue"
                 />
               </LineChart>

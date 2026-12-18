@@ -108,7 +108,7 @@ export default function IcalPage() {
       {/* How it works */}
       <div
         style={{
-          background: "linear-gradient(135deg, #1a2744, #243660)",
+          background: "linear-gradient(135deg, var(--navy), var(--navy-hover))",
           borderRadius: 16,
           padding: 24,
           marginBottom: 28,
@@ -184,12 +184,12 @@ export default function IcalPage() {
           }}
         >
           <div style={{ fontSize: 48, marginBottom: 16 }}>📡</div>
-          <h3 style={{ color: "#1a2744", marginBottom: 8 }}>
+          <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>
             No properties yet
           </h3>
           <a
             href="/dashboard/properties"
-            style={{ color: "#2cb5b0", fontWeight: 600, fontSize: 14 }}
+            style={{ color: "var(--brand-accent)", fontWeight: 600, fontSize: 14 }}
           >
             Add a property first →
           </a>
@@ -252,7 +252,7 @@ export default function IcalPage() {
                     style={{
                       fontSize: 13,
                       fontWeight: 700,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 10,
@@ -283,7 +283,7 @@ export default function IcalPage() {
                           <div
                             style={{
                               fontSize: 13,
-                              color: "#27ae60",
+                              color: "var(--green)",
                               marginBottom: 8,
                             }}
                           >
@@ -305,8 +305,8 @@ export default function IcalPage() {
                             disabled={syncing === p.id}
                             style={{
                               background: "transparent",
-                              color: "#2cb5b0",
-                              border: "1.5px solid #2cb5b0",
+                              color: "var(--brand-accent)",
+                              border: "1.5px solid var(--brand-accent)",
                               borderRadius: 10,
                               padding: "8px 16px",
                               fontSize: 12,
@@ -329,7 +329,7 @@ export default function IcalPage() {
                             Manage this in{" "}
                             <a
                               href="/settings"
-                              style={{ color: "#2cb5b0", fontWeight: 600 }}
+                              style={{ color: "var(--brand-accent)", fontWeight: 600 }}
                             >
                               Settings →
                             </a>
@@ -341,7 +341,7 @@ export default function IcalPage() {
                           disabled={syncing === p.id}
                           style={{
                             background:
-                              "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                              "var(--brand-gradient)",
                             color: "white",
                             border: "none",
                             borderRadius: 10,
@@ -362,8 +362,8 @@ export default function IcalPage() {
                             marginTop: 10,
                             fontSize: 13,
                             color: results[p.id].includes("✅")
-                              ? "#27ae60"
-                              : "#e74c3c",
+                              ? "var(--green)"
+                              : "var(--danger)",
                           }}
                         >
                           {results[p.id]}
@@ -375,7 +375,7 @@ export default function IcalPage() {
                       No Airbnb iCal URL set.{" "}
                       <a
                         href="/dashboard/properties"
-                        style={{ color: "#2cb5b0", fontWeight: 600 }}
+                        style={{ color: "var(--brand-accent)", fontWeight: 600 }}
                       >
                         Edit property →
                       </a>
@@ -415,8 +415,8 @@ export default function IcalPage() {
                   <button
                     onClick={() => copyOurLink(p.ourIcalToken, p.id)}
                     style={{
-                      background: copiedId === p.id ? "#27ae60" : "#f0f4f8",
-                      color: copiedId === p.id ? "white" : "#1a2744",
+                      background: copiedId === p.id ? "var(--green)" : "var(--bg-2)",
+                      color: copiedId === p.id ? "white" : "var(--brand-text)",
                       border: "none",
                       borderRadius: 10,
                       padding: "10px 20px",
@@ -430,7 +430,7 @@ export default function IcalPage() {
                   </button>{" "}
                   <div style={{ fontSize: 13, marginTop: 8 }}>
                     {p.lastSync ? (
-                      <span style={{ color: "#27ae60" }}>
+                      <span style={{ color: "var(--green)" }}>
                         🟢 Last fetched{" "}
                         {new Date(p.lastSync.fetchedAt).toLocaleString("en-PH")}
                         {p.lastSync.userAgent
@@ -438,7 +438,7 @@ export default function IcalPage() {
                           .includes("airbnb") && " by Airbnb"}
                       </span>
                     ) : (
-                      <span style={{ color: "#8896a5" }}>⚪ Never fetched</span>
+                      <span style={{ color: "var(--brand-text-muted)" }}>⚪ Never fetched</span>
                     )}
                   </div>
                 </div>

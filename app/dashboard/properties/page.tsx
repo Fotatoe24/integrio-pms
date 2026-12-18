@@ -146,7 +146,7 @@ export default function PropertiesPage() {
           >
             Properties
           </h1>
-          <p style={{ color: "#8896a5", fontSize: 14 }}>
+          <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
             {properties.length} propert{properties.length !== 1 ? "ies" : "y"}{" "}
             registered
           </p>
@@ -154,7 +154,7 @@ export default function PropertiesPage() {
         <button
           onClick={openAdd}
           style={{
-            background: "linear-gradient(135deg, #1a2744, #2cb5b0)",
+            background: "var(--brand-gradient)",
             color: "white",
             border: "none",
             borderRadius: 10,
@@ -174,13 +174,13 @@ export default function PropertiesPage() {
 
       {/* Property Cards */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "#8896a5" }}>
+        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
           Loading properties...
         </div>
       ) : properties.length === 0 ? (
         <div
           style={{
-            background: "white",
+            background: "var(--brand-surface)",
             borderRadius: 16,
             padding: 60,
             textAlign: "center",
@@ -188,16 +188,16 @@ export default function PropertiesPage() {
           }}
         >
           <div style={{ fontSize: 48, marginBottom: 16 }}>🏠</div>
-          <h3 style={{ color: "#1a2744", marginBottom: 8 }}>
+          <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>
             No properties yet
           </h3>
-          <p style={{ color: "#8896a5", fontSize: 14, marginBottom: 24 }}>
+          <p style={{ color: "var(--brand-text-muted)", fontSize: 14, marginBottom: 24 }}>
             Add your first property to get started
           </p>
           <button
             onClick={openAdd}
             style={{
-              background: "linear-gradient(135deg, #1a2744, #2cb5b0)",
+              background: "var(--brand-gradient)",
               color: "white",
               border: "none",
               borderRadius: 10,
@@ -232,7 +232,7 @@ export default function PropertiesPage() {
               {/* Card header */}
               <div
                 style={{
-                  background: "linear-gradient(135deg, #1a2744, #243660)",
+                  background: "linear-gradient(135deg, var(--navy), var(--navy-hover))",
                   padding: "20px 24px",
                 }}
               >
@@ -309,7 +309,7 @@ export default function PropertiesPage() {
                         width: 32,
                         height: 32,
                         cursor: "pointer",
-                        color: "#e74c3c",
+                        color: "var(--danger)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -346,7 +346,7 @@ export default function PropertiesPage() {
               >
                 {p.description && (
                   <p
-                    style={{ fontSize: 13, color: "#8896a5", lineHeight: 1.5 }}
+                    style={{ fontSize: 13, color: "var(--brand-text-muted)", lineHeight: 1.5 }}
                   >
                     {p.description}
                   </p>
@@ -359,7 +359,7 @@ export default function PropertiesPage() {
                   <div
                     style={{
                       fontSize: 11,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 6,
@@ -371,11 +371,11 @@ export default function PropertiesPage() {
                   {p.airbnbIcalUrl ? (
                     <div
                       style={{
-                        background: "#f0f4f8",
+                        background: "var(--bg-2)",
                         borderRadius: 8,
                         padding: "8px 12px",
                         fontSize: 12,
-                        color: "#1a2744",
+                        color: "var(--brand-text)",
                         wordBreak: "break-all",
                         fontFamily: "monospace",
                       }}
@@ -400,7 +400,7 @@ export default function PropertiesPage() {
                   <div
                     style={{
                       fontSize: 11,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 6,
@@ -414,11 +414,11 @@ export default function PropertiesPage() {
                   >
                     <div
                       style={{
-                        background: "#f0f4f8",
+                        background: "var(--bg-2)",
                         borderRadius: 8,
                         padding: "8px 12px",
                         fontSize: 12,
-                        color: "#1a2744",
+                        color: "var(--brand-text)",
                         fontFamily: "monospace",
                         flex: 1,
                         overflow: "hidden",
@@ -431,7 +431,7 @@ export default function PropertiesPage() {
                     <button
                       onClick={() => copyIcalLink(p.ourIcalToken, p.id)}
                       style={{
-                        background: copiedId === p.id ? "#27ae60" : "#1a2744",
+                        background: copiedId === p.id ? "var(--green)" : "var(--brand-text)",
                         color: "white",
                         border: "none",
                         borderRadius: 8,
@@ -471,7 +471,7 @@ export default function PropertiesPage() {
         >
           <div
             style={{
-              background: "white",
+              background: "var(--brand-surface)",
               borderRadius: 20,
               padding: 36,
               width: "100%",
@@ -488,20 +488,20 @@ export default function PropertiesPage() {
                 marginBottom: 28,
               }}
             >
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2744" }}>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--brand-text)" }}>
                 {editingId ? "Edit Property" : "Add Property"}
               </h2>
               <button
                 onClick={() => setShowForm(false)}
                 style={{
-                  background: "#f0f4f8",
+                  background: "var(--bg-2)",
                   border: "none",
                   borderRadius: 8,
                   width: 32,
                   height: 32,
                   cursor: "pointer",
                   fontSize: 18,
-                  color: "#8896a5",
+                  color: "var(--brand-text-muted)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -547,7 +547,7 @@ export default function PropertiesPage() {
                       display: "block",
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 8,
@@ -566,10 +566,10 @@ export default function PropertiesPage() {
                     style={{
                       width: "100%",
                       padding: "11px 14px",
-                      border: "1.5px solid #e8edf3",
+                      border: "1.5px solid var(--brand-border)",
                       borderRadius: 10,
                       fontSize: 14,
-                      color: "#1a2744",
+                      color: "var(--brand-text)",
                       outline: "none",
                       transition: "border-color 0.2s",
                       fontFamily: "-apple-system, sans-serif",
@@ -586,7 +586,7 @@ export default function PropertiesPage() {
                     borderRadius: 8,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "#e74c3c",
+                    color: "var(--danger)",
                   }}
                 >
                   {error}
@@ -600,10 +600,10 @@ export default function PropertiesPage() {
                   style={{
                     flex: 1,
                     padding: "12px",
-                    border: "1.5px solid #e8edf3",
+                    border: "1.5px solid var(--brand-border)",
                     borderRadius: 10,
-                    background: "white",
-                    color: "#8896a5",
+                    background: "var(--brand-surface)",
+                    color: "var(--brand-text-muted)",
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: "pointer",
@@ -617,7 +617,7 @@ export default function PropertiesPage() {
                   style={{
                     flex: 2,
                     padding: "12px",
-                    background: "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                    background: "var(--brand-gradient)",
                     border: "none",
                     borderRadius: 10,
                     color: "white",

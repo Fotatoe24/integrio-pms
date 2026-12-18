@@ -171,7 +171,7 @@ export default function SignupPage() {
                 Already have an account?{" "}
                 <a
                   href="/login"
-                  style={{ color: "#4ecdc4", textDecoration: "none" }}
+                  style={{ color: "var(--brand-accent)", textDecoration: "none" }}
                 >
                   Sign in
                 </a>
@@ -197,13 +197,13 @@ export default function SignupPage() {
         .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18; }
         .orb-1 {
           width: 500px; height: 500px;
-          background: radial-gradient(circle, #1a2744, transparent 70%);
+          background: radial-gradient(circle, var(--navy), transparent 70%);
           top: -120px; left: -100px;
           animation: drift 12s ease-in-out infinite alternate;
         }
         .orb-2 {
           width: 400px; height: 400px;
-          background: radial-gradient(circle, #4ecdc4, transparent 70%);
+          background: radial-gradient(circle, var(--teal), transparent 70%);
           bottom: -100px; right: -80px;
           animation: drift 15s ease-in-out infinite alternate-reverse;
         }
@@ -272,7 +272,7 @@ export default function SignupPage() {
           border-radius: 8px; padding: 10px 14px;
         }
         .login-btn {
-          background: linear-gradient(135deg, #1a2744 0%, #2cb5b0 100%);
+          background: var(--brand-gradient);
           border: none; border-radius: 10px; padding: 14px;
           color: white; font-size: 15px; font-weight: 600;
           font-family: -apple-system, sans-serif;

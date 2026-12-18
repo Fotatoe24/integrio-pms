@@ -125,9 +125,9 @@ export default function OwnerBookingsPage() {
               borderRadius: 12,
               fontSize: 13,
               fontWeight: 700,
-              border: "1px solid rgba(255,56,92,.3)",
-              background: "rgba(255,56,92,.08)",
-              color: "var(--rausch)",
+              border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+              background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+              color: "var(--danger)",
               cursor: "pointer",
             }}
           >
@@ -205,7 +205,7 @@ export default function OwnerBookingsPage() {
                         style={{
                           fontSize: 14,
                           fontWeight: 700,
-                          color: item.label === "Balance" && item.val > 0 ? "var(--rausch)" : "var(--brand-text)",
+                          color: item.label === "Balance" && item.val > 0 ? "var(--danger)" : "var(--brand-text)",
                         }}
                       >
                         {formatCurrency(item.val)}

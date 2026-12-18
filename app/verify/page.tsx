@@ -44,7 +44,7 @@ export default function VerifyPage() {
         style={{ width: 140, marginBottom: 16 }}
       />
       <h1 style={{ fontSize: 24, fontWeight: 400 }}>✅ {status}</h1>
-      <a href="/login" style={{ color: "#4ecdc4", fontSize: 14, marginTop: 8 }}>
+      <a href="/login" style={{ color: "var(--brand-accent)", fontSize: 14, marginTop: 8 }}>
         Go to Login →
       </a>
     </div>

@@ -80,7 +80,7 @@ function OwnerChrome({ children }: { children: React.ReactNode }) {
               className={cn(
                 "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold",
                 dangerFlags > 0
-                  ? "bg-[var(--rausch)]/15 text-[var(--rausch)]"
+                  ? "bg-[var(--danger)]/15 text-[var(--danger)]"
                   : "bg-[var(--amber)]/15 text-[var(--amber)]"
               )}
             >
@@ -148,14 +148,14 @@ function OwnerChrome({ children }: { children: React.ReactNode }) {
                     className={cn(
                       "flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[13.5px] font-semibold transition-colors",
                       active
-                        ? "bg-[var(--rausch)]/12 text-[var(--rausch)]"
+                        ? "bg-[var(--brand-accent)]/12 text-[var(--brand-accent)]"
                         : "text-[var(--brand-text-muted)] hover:bg-[var(--bg-2)] hover:text-[var(--brand-text)]"
                     )}
                   >
                     <Icon size={15} />
                     {item.label}
                     {item.href === "/owner/redflags" && flags.length > 0 && (
-                      <span className="min-w-4 rounded-full bg-[var(--rausch)] px-1.5 text-center text-[10px] font-bold text-white">
+                      <span className="min-w-4 rounded-full bg-[var(--danger)] px-1.5 text-center text-[10px] font-bold text-white">
                         {flags.length}
                       </span>
                     )}

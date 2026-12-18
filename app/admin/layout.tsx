@@ -83,7 +83,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     className={cn(
                       "flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold transition-colors",
                       active
-                        ? "bg-[var(--rausch)]/12 text-[var(--rausch)]"
+                        ? "bg-[var(--brand-accent)]/12 text-[var(--brand-accent)]"
                         : "text-[var(--brand-text-muted)] hover:bg-[var(--bg-2)] hover:text-[var(--brand-text)]"
                     )}
                   >

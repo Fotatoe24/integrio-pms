@@ -233,8 +233,8 @@ export default function OwnerBillsPage() {
           onClick={() => setShowForm(true)}
           disabled={properties.length === 0}
           style={{
-            background: "var(--rausch)",
-            border: "1px solid var(--rausch)",
+            background: "var(--brand-primary)",
+            border: "1px solid var(--brand-primary)",
             color: "white",
             borderRadius: 12,
             padding: "11px 20px",
@@ -265,7 +265,7 @@ export default function OwnerBillsPage() {
           {
             label: "Outstanding",
             value: outstanding,
-            color: outstanding > 0 ? "var(--rausch)" : "var(--green)",
+            color: outstanding > 0 ? "var(--danger)" : "var(--green)",
           },
         ].map((s) => (
           <div
@@ -299,12 +299,12 @@ export default function OwnerBillsPage() {
       {error && (
         <div
           style={{
-            background: "rgba(255,56,92,.08)",
-            border: "1px solid rgba(255,56,92,.3)",
+            background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
             borderRadius: 10,
             padding: "10px 14px",
             fontSize: 13,
-            color: "var(--rausch)",
+            color: "var(--danger)",
           }}
         >
           {error}
@@ -658,12 +658,12 @@ export default function OwnerBillsPage() {
               {error && (
                 <div
                   style={{
-                    background: "rgba(255,56,92,.08)",
-                    border: "1px solid rgba(255,56,92,.3)",
+                    background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
                     borderRadius: 10,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "var(--rausch)",
+                    color: "var(--danger)",
                   }}
                 >
                   {error}
@@ -696,7 +696,7 @@ export default function OwnerBillsPage() {
                     background:
                       saving || !form.propertyId || !form.amountDue
                         ? "var(--brand-border)"
-                        : "var(--rausch)",
+                        : "var(--brand-primary)",
                     border: "none",
                     borderRadius: 12,
                     color:
@@ -787,8 +787,8 @@ const dangerBtnStyle: React.CSSProperties = {
   borderRadius: 10,
   fontSize: 12,
   fontWeight: 700,
-  border: "1px solid rgba(255,56,92,.3)",
-  background: "rgba(255,56,92,.08)",
-  color: "var(--rausch)",
+  border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+  background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+  color: "var(--danger)",
   cursor: "pointer",
 };

@@ -12,22 +12,22 @@ export const ROLE_COLORS: Record<string, { bg: string; color: string }> = {
 export const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   active: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
   invited: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  revoked: { bg: "rgba(255,56,92,.14)", color: "var(--rausch)" },
+  revoked: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
   PENDING: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
   CONFIRMED: { bg: "rgba(108,92,231,.16)", color: "var(--violet)" },
   CHECKED_IN: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
   CHECKED_OUT: { bg: "var(--bg-2)", color: "var(--gray)" },
-  CANCELLED: { bg: "rgba(255,56,92,.14)", color: "var(--rausch)" },
+  CANCELLED: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
   PAID: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
   PARTIAL: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  REFUNDED: { bg: "rgba(255,56,92,.14)", color: "var(--rausch)" },
+  REFUNDED: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
 };
 
 export const CATEGORY_COLORS: Record<string, { bg: string; color: string }> = {
   general: { bg: "var(--bg-2)", color: "var(--gray)" },
   cleaning: { bg: "rgba(24,119,242,.14)", color: "#1877F2" },
   supplies: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  maintenance: { bg: "rgba(255,56,92,.14)", color: "var(--rausch)" },
+  maintenance: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
   laundry: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
   other: { bg: "rgba(108,92,231,.16)", color: "var(--violet)" },
 };

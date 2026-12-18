@@ -47,7 +47,7 @@ export default function DashboardPage() {
 
   const cards: { label: string; value: string | number; icon: LucideIcon; tone: string }[] = [
     { label: "Properties", value: stats.properties, icon: House, tone: "var(--violet)" },
-    { label: "Total bookings", value: stats.bookings, icon: CalendarDays, tone: "var(--rausch)" },
+    { label: "Total bookings", value: stats.bookings, icon: CalendarDays, tone: "var(--brand-accent)" },
     {
       label: "Revenue collected",
       value: `₱${stats.revenue.toLocaleString("en-PH")}`,
@@ -119,7 +119,7 @@ export default function DashboardPage() {
                 <Link
                   key={action.label}
                   href={action.href}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--rausch)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
                 >
                   <Icon size={16} />
                   {action.label}

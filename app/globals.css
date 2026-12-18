@@ -49,22 +49,44 @@
 }
 
 :root {
-  /* ── Old Integrio / Airbnb-style palette ─────────────────────── */
-  --rausch: #FF385C;
-  --violet: #6C5CE7;
-  --green: #008A05;
-  --amber: #C87D00;
-  --ink: #222222;
-  --gray: #717171;
-  --line: #EBEBEB;
-  --line-2: #DDDDDD;
-  --bg: #FFFFFF;
-  --bg-2: #F7F7F7;
-  --card: #FFFFFF;
+  /* ── Integrio palette: navy + teal ───────────────────────────────
+     Raw colours. Components should use the semantic tokens below
+     (--brand-*, --danger, …) rather than these or hex values. */
+  --navy: #1a2744;
+  --navy-hover: #24365c;
+  --teal: #2cb5b0;
+  --teal-hover: #259d99;
+
+  --danger: #e74c3c;
+  --green: #27ae60;
+  --amber: #c87d00;
+  --violet: #5b6cc9;
+  --blue: #4a90e2;
+
+  --ink: #1a2744;
+  --gray: #6b7a8c;
+  --line: #e8edf3;
+  --line-2: #d5dde6;
+  --bg: #ffffff;
+  --bg-2: #f0f4f8;
+  --card: #ffffff;
   --nav-bg: rgba(255, 255, 255, .92);
-  --bar-base: #FFD2DC;
-  --shadow: 0 6px 20px rgba(0, 0, 0, .10);
-  --shadow-s: 0 1px 2px rgba(0, 0, 0, .06);
+  --bar-base: rgba(44, 181, 176, .22);
+  --shadow: 0 6px 20px rgba(26, 39, 68, .10);
+  --shadow-s: 0 1px 2px rgba(26, 39, 68, .06);
+
+  /* ── Semantic brand tokens used throughout the app ─────────────── */
+  --brand-bg: var(--bg-2);
+  --brand-surface: var(--card);
+  --brand-text: var(--ink);
+  --brand-text-muted: var(--gray);
+  --brand-border: var(--line);
+  /* Solid primary buttons (white text on top). */
+  --brand-primary: var(--navy);
+  --brand-primary-hover: var(--navy-hover);
+  /* Active tabs, switches, focus rings, highlights. */
+  --brand-accent: var(--teal);
+  --brand-gradient: linear-gradient(135deg, var(--navy), var(--teal));
 
   /* ── shadcn/tailwind token mapping ───────────────────────────── */
   --background: var(--bg);
@@ -72,94 +94,54 @@
   --card-foreground: var(--ink);
   --popover: var(--card);
   --popover-foreground: var(--ink);
-  --primary: var(--rausch);
-  --primary-foreground: #FFFFFF;
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
   --secondary: var(--bg-2);
   --secondary-foreground: var(--ink);
   --muted: var(--bg-2);
   --muted-foreground: var(--gray);
   --accent: var(--bg-2);
   --accent-foreground: var(--ink);
-  --destructive: var(--rausch);
+  --destructive: var(--danger);
   --border: var(--line);
   --input: var(--line-2);
-  --ring: var(--rausch);
-  --chart-1: var(--rausch);
-  --chart-2: var(--violet);
+  --ring: var(--teal);
+  --chart-1: var(--teal);
+  --chart-2: var(--navy);
   --chart-3: var(--green);
   --chart-4: var(--amber);
   --chart-5: var(--gray);
   --radius: 0.75rem;
-  --sidebar: var(--ink);
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: var(--rausch);
-  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar: var(--navy);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--teal);
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--bg-2);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line);
-  --sidebar-ring: var(--rausch);
-
-  /* ── Brand aliases used throughout the app ───────────────────── */
-  --brand-bg: var(--bg-2);
-  --brand-surface: var(--card);
-  --brand-text: var(--ink);
-  --brand-text-muted: var(--gray);
-  --brand-border: var(--line);
-  --brand-accent: var(--rausch);
-  --brand-accent-dark: var(--rausch);
+  --sidebar-ring: var(--teal);
 }
 
 .dark {
-  --ink: #F4F4F5;
-  --gray: #A6A6AD;
-  --line: #2C2C31;
-  --line-2: #3A3A40;
-  --bg: #131316;
-  --bg-2: #1C1C20;
-  --card: #1F1F23;
-  --nav-bg: rgba(19, 19, 22, .9);
-  --bar-base: rgba(255, 56, 92, .34);
+  --ink: #f0f4f8;
+  --gray: #8896a5;
+  --line: #2a313c;
+  --line-2: #36404d;
+  --bg: #0f1419;
+  --bg-2: #0f1419;
+  --card: #1a1f26;
+  --nav-bg: rgba(15, 20, 25, .9);
+  --bar-base: rgba(44, 181, 176, .30);
   --shadow: 0 8px 24px rgba(0, 0, 0, .55);
   --shadow-s: 0 1px 2px rgba(0, 0, 0, .5);
 
-  --background: var(--bg);
-  --foreground: var(--ink);
-  --card-foreground: var(--ink);
-  --popover: var(--card);
-  --popover-foreground: var(--ink);
-  --primary: var(--rausch);
-  --primary-foreground: #FFFFFF;
-  --secondary: var(--bg-2);
-  --secondary-foreground: var(--ink);
-  --muted: var(--bg-2);
-  --muted-foreground: var(--gray);
-  --accent: var(--bg-2);
-  --accent-foreground: var(--ink);
-  --destructive: var(--rausch);
-  --border: var(--line);
-  --input: var(--line-2);
-  --ring: var(--rausch);
-  --chart-1: var(--rausch);
-  --chart-2: var(--violet);
-  --chart-3: var(--green);
-  --chart-4: var(--amber);
-  --chart-5: var(--gray);
-  --sidebar: #0C0C0E;
-  --sidebar-foreground: #F4F4F5;
-  --sidebar-primary: var(--rausch);
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: var(--bg-2);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--line);
-  --sidebar-ring: var(--rausch);
+  /* Navy disappears on a dark background, so primary buttons go teal. */
+  --brand-primary: var(--teal);
+  --brand-primary-hover: var(--teal-hover);
+  --chart-2: var(--blue);
 
-  --brand-bg: var(--bg-2);
-  --brand-surface: var(--card);
-  --brand-text: var(--ink);
-  --brand-text-muted: var(--gray);
-  --brand-border: var(--line);
-  --brand-accent: var(--rausch);
-  --brand-accent-dark: var(--rausch);
+  --sidebar: #070d1b;
+  --sidebar-foreground: #f0f4f8;
 }
 
 @layer base {
@@ -178,7 +160,7 @@
 
   /* Visible focus ring for keyboard users (mouse clicks don’t show it). */
   :focus-visible {
-    outline: 2px solid var(--rausch);
+    outline: 2px solid var(--brand-accent);
     outline-offset: 2px;
   }
 }
@@ -375,7 +357,7 @@
 }
 
 .bcol-owner:hover .bar-owner {
-  background: var(--rausch);
+  background: var(--brand-accent);
 }
 
 .bx-owner {
@@ -537,7 +519,7 @@
 }
 
 .a-dot-owner.crit {
-  background: var(--rausch);
+  background: var(--danger);
 }
 
 .a-dot-owner.warn {
@@ -609,7 +591,7 @@
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
-  color: var(--rausch);
+  color: var(--brand-accent);
   letter-spacing: .05em;
 }
 
@@ -659,7 +641,7 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--rausch), #C13584);
+  background: var(--brand-gradient);
   display: flex;
   align-items: center;
   justify-content: center;

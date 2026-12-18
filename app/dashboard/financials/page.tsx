@@ -179,7 +179,7 @@ export default function FinancialsPage() {
     {
       label: "Total Income",
       value: totalIncome,
-      color: "#27ae60",
+      color: "var(--green)",
       icon: "💰",
       prefix: "₱",
     },
@@ -193,14 +193,14 @@ export default function FinancialsPage() {
     {
       label: "Overdue",
       value: totalOverdue,
-      color: "#e74c3c",
+      color: "var(--danger)",
       icon: "⚠️",
       prefix: "₱",
     },
     {
       label: "Refunds",
       value: totalRefunds,
-      color: "#8896a5",
+      color: "var(--brand-text-muted)",
       icon: "↩️",
       prefix: "₱",
     },
@@ -236,7 +236,7 @@ export default function FinancialsPage() {
           onClick={openAdd}
           disabled={bookings.length === 0}
           style={{
-            background: "linear-gradient(135deg, #1a2744, #2cb5b0)",
+            background: "var(--brand-gradient)",
             color: "white",
             border: "none",
             borderRadius: 10,
@@ -315,8 +315,8 @@ export default function FinancialsPage() {
               borderRadius: 20,
               fontSize: 13,
               fontWeight: 600,
-              border: filterStatus === s ? "none" : "1.5px solid #e8edf3",
-              background: filterStatus === s ? "#1a2744" : "var(--popover)",
+              border: filterStatus === s ? "none" : "1.5px solid var(--brand-border)",
+              background: filterStatus === s ? "var(--brand-primary)" : "var(--popover)",
               color: filterStatus === s ? "white" : "var(--brand-text-muted)",
               cursor: "pointer",
             }}
@@ -342,7 +342,7 @@ export default function FinancialsPage() {
           ⚠️ Add bookings first before recording payments.
           <a
             href="/dashboard/bookings"
-            style={{ color: "#1a2744", fontWeight: 600, marginLeft: 8 }}
+            style={{ color: "var(--brand-text)", fontWeight: 600, marginLeft: 8 }}
           >
             Go to Bookings →
           </a>
@@ -351,7 +351,7 @@ export default function FinancialsPage() {
 
       {/* Payments list */}
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60, color: "#8896a5" }}>
+        <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
           Loading payments...
         </div>
       ) : filtered.length === 0 ? (
@@ -439,7 +439,7 @@ export default function FinancialsPage() {
                     minimumFractionDigits: 2,
                   })}
                 </div>
-                <div style={{ fontSize: 13, color: "#8896a5" }}>
+                <div style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>
                   👤 {p.Booking?.guestName} · 🏠 {p.Booking?.Property?.name}
                   {p.paidAt &&
                     ` · Paid ${new Date(p.paidAt).toLocaleDateString("en-PH", {
@@ -480,9 +480,9 @@ export default function FinancialsPage() {
                     borderRadius: 8,
                     fontSize: 12,
                     fontWeight: 600,
-                    border: "1.5px solid #e8edf3",
-                    background: "white",
-                    color: "#1a2744",
+                    border: "1.5px solid var(--brand-border)",
+                    background: "var(--brand-surface)",
+                    color: "var(--brand-text)",
                     cursor: "pointer",
                   }}
                 >
@@ -497,7 +497,7 @@ export default function FinancialsPage() {
                     fontWeight: 600,
                     border: "1.5px solid #fecaca",
                     background: "#fef2f2",
-                    color: "#e74c3c",
+                    color: "var(--danger)",
                     cursor: "pointer",
                   }}
                 >
@@ -526,7 +526,7 @@ export default function FinancialsPage() {
         >
           <div
             style={{
-              background: "white",
+              background: "var(--brand-surface)",
               borderRadius: 20,
               padding: 36,
               width: "100%",
@@ -543,20 +543,20 @@ export default function FinancialsPage() {
                 marginBottom: 28,
               }}
             >
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2744" }}>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--brand-text)" }}>
                 {editingId ? "Edit Payment" : "Add Payment"}
               </h2>
               <button
                 onClick={() => setShowForm(false)}
                 style={{
-                  background: "#f0f4f8",
+                  background: "var(--bg-2)",
                   border: "none",
                   borderRadius: 8,
                   width: 32,
                   height: 32,
                   cursor: "pointer",
                   fontSize: 18,
-                  color: "#8896a5",
+                  color: "var(--brand-text-muted)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -577,7 +577,7 @@ export default function FinancialsPage() {
                     display: "block",
                     fontSize: 12,
                     fontWeight: 600,
-                    color: "#8896a5",
+                    color: "var(--brand-text-muted)",
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",
                     marginBottom: 8,
@@ -594,12 +594,12 @@ export default function FinancialsPage() {
                   style={{
                     width: "100%",
                     padding: "11px 14px",
-                    border: "1.5px solid #e8edf3",
+                    border: "1.5px solid var(--brand-border)",
                     borderRadius: 10,
                     fontSize: 14,
-                    color: "#1a2744",
+                    color: "var(--brand-text)",
                     outline: "none",
-                    background: "white",
+                    background: "var(--brand-surface)",
                   }}
                 >
                   {bookings.map((b) => (
@@ -629,7 +629,7 @@ export default function FinancialsPage() {
                       display: "block",
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 8,
@@ -645,12 +645,12 @@ export default function FinancialsPage() {
                     style={{
                       width: "100%",
                       padding: "11px 14px",
-                      border: "1.5px solid #e8edf3",
+                      border: "1.5px solid var(--brand-border)",
                       borderRadius: 10,
                       fontSize: 14,
-                      color: "#1a2744",
+                      color: "var(--brand-text)",
                       outline: "none",
-                      background: "white",
+                      background: "var(--brand-surface)",
                     }}
                   >
                     {["DOWNPAYMENT", "BALANCE", "FULL", "REFUND"].map((t) => (
@@ -666,7 +666,7 @@ export default function FinancialsPage() {
                       display: "block",
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 8,
@@ -687,10 +687,10 @@ export default function FinancialsPage() {
                     style={{
                       width: "100%",
                       padding: "11px 14px",
-                      border: "1.5px solid #e8edf3",
+                      border: "1.5px solid var(--brand-border)",
                       borderRadius: 10,
                       fontSize: 14,
-                      color: "#1a2744",
+                      color: "var(--brand-text)",
                       outline: "none",
                     }}
                   />
@@ -711,7 +711,7 @@ export default function FinancialsPage() {
                       display: "block",
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 8,
@@ -727,12 +727,12 @@ export default function FinancialsPage() {
                     style={{
                       width: "100%",
                       padding: "11px 14px",
-                      border: "1.5px solid #e8edf3",
+                      border: "1.5px solid var(--brand-border)",
                       borderRadius: 10,
                       fontSize: 14,
-                      color: "#1a2744",
+                      color: "var(--brand-text)",
                       outline: "none",
-                      background: "white",
+                      background: "var(--brand-surface)",
                     }}
                   >
                     {["PENDING", "PAID", "OVERDUE", "CANCELLED"].map((s) => (
@@ -748,7 +748,7 @@ export default function FinancialsPage() {
                       display: "block",
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "#8896a5",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 8,
@@ -765,10 +765,10 @@ export default function FinancialsPage() {
                     style={{
                       width: "100%",
                       padding: "11px 14px",
-                      border: "1.5px solid #e8edf3",
+                      border: "1.5px solid var(--brand-border)",
                       borderRadius: 10,
                       fontSize: 14,
-                      color: "#1a2744",
+                      color: "var(--brand-text)",
                       outline: "none",
                     }}
                   />
@@ -782,7 +782,7 @@ export default function FinancialsPage() {
                     display: "block",
                     fontSize: 12,
                     fontWeight: 600,
-                    color: "#8896a5",
+                    color: "var(--brand-text-muted)",
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",
                     marginBottom: 8,
@@ -800,10 +800,10 @@ export default function FinancialsPage() {
                   style={{
                     width: "100%",
                     padding: "11px 14px",
-                    border: "1.5px solid #e8edf3",
+                    border: "1.5px solid var(--brand-border)",
                     borderRadius: 10,
                     fontSize: 14,
-                    color: "#1a2744",
+                    color: "var(--brand-text)",
                     outline: "none",
                     resize: "vertical",
                     fontFamily: "inherit",
@@ -819,7 +819,7 @@ export default function FinancialsPage() {
                     borderRadius: 8,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "#e74c3c",
+                    color: "var(--danger)",
                   }}
                 >
                   {error}
@@ -833,10 +833,10 @@ export default function FinancialsPage() {
                   style={{
                     flex: 1,
                     padding: "12px",
-                    border: "1.5px solid #e8edf3",
+                    border: "1.5px solid var(--brand-border)",
                     borderRadius: 10,
-                    background: "white",
-                    color: "#8896a5",
+                    background: "var(--brand-surface)",
+                    color: "var(--brand-text-muted)",
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: "pointer",
@@ -850,7 +850,7 @@ export default function FinancialsPage() {
                   style={{
                     flex: 2,
                     padding: "12px",
-                    background: "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                    background: "var(--brand-gradient)",
                     border: "none",
                     borderRadius: 10,
                     color: "white",

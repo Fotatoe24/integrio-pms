@@ -89,10 +89,10 @@ const CATEGORY_COLORS: Record<string, { bg: string; color: string }> = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "10px 12px",
-  border: "1.5px solid #e8edf3",
+  border: "1.5px solid var(--brand-border)",
   borderRadius: 10,
   fontSize: 14,
-  color: "var(--brand-text, #1a2744)",
+  color: "var(--brand-text)",
   outline: "none",
   fontFamily: "inherit",
   background: "var(--popover)",
@@ -102,7 +102,7 @@ const labelStyle: React.CSSProperties = {
   display: "block",
   fontSize: 12,
   fontWeight: 600,
-  color: "var(--brand-text-muted, #8896a5)",
+  color: "var(--brand-text-muted)",
   marginBottom: 6,
   textTransform: "uppercase",
   letterSpacing: "0.04em",
@@ -110,11 +110,11 @@ const labelStyle: React.CSSProperties = {
 
 const filterInputStyle: React.CSSProperties = {
   padding: "8px 12px",
-  border: "1.5px solid #e8edf3",
+  border: "1.5px solid var(--brand-border)",
   borderRadius: 8,
   fontSize: 13,
-  color: "#1a2744",
-  background: "white",
+  color: "var(--brand-text)",
+  background: "var(--brand-surface)",
   outline: "none",
 };
 
@@ -400,15 +400,15 @@ export default function AuditorPage() {
     <div
       style={{
         minHeight: "100vh",
-        background: "var(--brand-bg, #f8f9fa)",
+        background: "var(--brand-bg)",
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
       {/* Header */}
       <div
         style={{
-          background: "var(--brand-surface, #f8f9fa)",
-          borderBottom: "1px solid #e8edf3",
+          background: "var(--brand-surface)",
+          borderBottom: "1px solid var(--brand-border)",
           padding: "0 32px",
           height: 64,
           display: "flex",
@@ -448,14 +448,14 @@ export default function AuditorPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span style={{ fontSize: 13, color: "#8896a5" }}>{user.name}</span>
+          <span style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>{user.name}</span>
 
           <a
             href="/settings"
             style={{
               fontSize: 13,
-              color: "#8896a5",
-              border: "1.5px solid #e8edf3",
+              color: "var(--brand-text-muted)",
+              border: "1.5px solid var(--brand-border)",
               borderRadius: 8,
               padding: "6px 14px",
               textDecoration: "none",
@@ -468,9 +468,9 @@ export default function AuditorPage() {
             onClick={logout}
             style={{
               fontSize: 13,
-              color: "#8896a5",
+              color: "var(--brand-text-muted)",
               background: "none",
-              border: "1.5px solid #e8edf3",
+              border: "1.5px solid var(--brand-border)",
               borderRadius: 8,
               padding: "6px 14px",
               cursor: "pointer",
@@ -498,7 +498,7 @@ export default function AuditorPage() {
               style={{
                 fontSize: 24,
                 fontWeight: 700,
-                color: "var(--brand-text, #1a2744)",
+                color: "var(--brand-text)",
                 marginBottom: 4,
               }}
             >
@@ -506,7 +506,7 @@ export default function AuditorPage() {
             </h1>
             <p
               style={{
-                color: "var(--brand-text-muted, #8896a5)",
+                color: "var(--brand-text-muted)",
                 fontSize: 14,
               }}
             >
@@ -517,7 +517,7 @@ export default function AuditorPage() {
           <button
             onClick={() => setShowExpenseForm(true)}
             style={{
-              background: "linear-gradient(135deg, #1a2744, #2cb5b0)",
+              background: "var(--brand-gradient)",
               color: "white",
               border: "none",
               borderRadius: 10,
@@ -635,7 +635,7 @@ export default function AuditorPage() {
                 onClick={resetFilters}
                 style={{
                   fontSize: 13,
-                  color: "#2cb5b0",
+                  color: "var(--brand-accent)",
                   background: "transparent",
                   border: "none",
                   cursor: "pointer",
@@ -660,7 +660,7 @@ export default function AuditorPage() {
               style={{
                 fontSize: 12,
                 fontWeight: 600,
-                color: "#8896a5",
+                color: "var(--brand-text-muted)",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
               }}
@@ -673,14 +673,14 @@ export default function AuditorPage() {
               onChange={(e) => setDateFrom(e.target.value)}
               style={filterInputStyle}
             />
-            <span style={{ color: "#8896a5", fontSize: 13 }}>to</span>
+            <span style={{ color: "var(--brand-text-muted)", fontSize: 13 }}>to</span>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
               style={filterInputStyle}
             />
-            <span style={{ fontSize: 12, color: "#8896a5" }}>
+            <span style={{ fontSize: 12, color: "var(--brand-text-muted)" }}>
               Applies to check-in dates, expense entries, and date-filtered
               stats below.
             </span>
@@ -689,7 +689,7 @@ export default function AuditorPage() {
 
         {/* Summary stat cards */}
         {loading ? (
-          <div style={{ textAlign: "center", padding: 60, color: "#8896a5" }}>
+          <div style={{ textAlign: "center", padding: 60, color: "var(--brand-text-muted)" }}>
             Loading...
           </div>
         ) : (
@@ -750,7 +750,7 @@ export default function AuditorPage() {
                     style={{
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "var(--brand-text-muted, #8896a5)",
+                      color: "var(--brand-text-muted)",
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
                       marginBottom: 8,
@@ -762,7 +762,7 @@ export default function AuditorPage() {
                     style={{
                       fontSize: 22,
                       fontWeight: 700,
-                      color: "var(--brand-text, #1a2744)",
+                      color: "var(--brand-text)",
                       marginBottom: 4,
                     }}
                   >
@@ -771,7 +771,7 @@ export default function AuditorPage() {
                   <div
                     style={{
                       fontSize: 12,
-                      color: "var(--brand-text-muted, #8896a5)",
+                      color: "var(--brand-text-muted)",
                     }}
                   >
                     {stat.sub}
@@ -798,9 +798,9 @@ export default function AuditorPage() {
                     borderRadius: 20,
                     fontSize: 13,
                     fontWeight: 600,
-                    border: activeTab === tab ? "none" : "1.5px solid #e8edf3",
-                    background: activeTab === tab ? "#1a2744" : "white",
-                    color: activeTab === tab ? "white" : "#8896a5",
+                    border: activeTab === tab ? "none" : "1.5px solid var(--brand-border)",
+                    background: activeTab === tab ? "var(--brand-primary)" : "var(--brand-surface)",
+                    color: activeTab === tab ? "white" : "var(--brand-text-muted)",
                     cursor: "pointer",
                     transition: "all 0.2s",
                   }}
@@ -835,7 +835,7 @@ export default function AuditorPage() {
                       style={{
                         fontSize: 13,
                         fontWeight: 700,
-                        color: "var(--brand-text, #1a2744)",
+                        color: "var(--brand-text)",
                         marginBottom: 16,
                       }}
                     >
@@ -849,7 +849,7 @@ export default function AuditorPage() {
                           alignItems: "center",
                           justifyContent: "space-between",
                           padding: "10px 0",
-                          borderBottom: "1px solid #f0f4f8",
+                          borderBottom: "1px solid var(--brand-border)",
                         }}
                       >
                         <div>
@@ -877,7 +877,7 @@ export default function AuditorPage() {
                           style={{
                             fontSize: 13,
                             fontWeight: 600,
-                            color: "var(--brand-text, #1a2744)",
+                            color: "var(--brand-text)",
                             whiteSpace: "nowrap",
                             marginLeft: 12,
                           }}
@@ -890,7 +890,7 @@ export default function AuditorPage() {
                       </div>
                     ))}
                     {expenseNotes.length === 0 && (
-                      <p style={{ fontSize: 13, color: "#8896a5" }}>
+                      <p style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>
                         No expenses yet.
                       </p>
                     )}
@@ -909,7 +909,7 @@ export default function AuditorPage() {
                       style={{
                         fontSize: 13,
                         fontWeight: 700,
-                        color: "var(--brand-text, #1a2744)",
+                        color: "var(--brand-text)",
                         marginBottom: 16,
                       }}
                     >
@@ -923,7 +923,7 @@ export default function AuditorPage() {
                           alignItems: "center",
                           justifyContent: "space-between",
                           padding: "10px 0",
-                          borderBottom: "1px solid #f0f4f8",
+                          borderBottom: "1px solid var(--brand-border)",
                         }}
                       >
                         <div>
@@ -931,7 +931,7 @@ export default function AuditorPage() {
                             style={{
                               fontSize: 13,
                               fontWeight: 600,
-                              color: "var(--brand-text, #1a2744)",
+                              color: "var(--brand-text)",
                             }}
                           >
                             {p.Booking?.guestName || "—"}
@@ -939,7 +939,7 @@ export default function AuditorPage() {
                           <div
                             style={{
                               fontSize: 11,
-                              color: "var(--brand-text-muted, #8896a5)",
+                              color: "var(--brand-text-muted)",
                             }}
                           >
                             {p.type} ·{" "}
@@ -951,7 +951,7 @@ export default function AuditorPage() {
                             style={{
                               fontSize: 13,
                               fontWeight: 600,
-                              color: "var(--brand-text, #1a2744)",
+                              color: "var(--brand-text)",
                             }}
                           >
                             ₱
@@ -978,7 +978,7 @@ export default function AuditorPage() {
                       <p
                         style={{
                           fontSize: 13,
-                          color: "var(--brand-text-muted, #8896a5)",
+                          color: "var(--brand-text-muted)",
                         }}
                       >
                         No payments yet.
@@ -1007,7 +1007,7 @@ export default function AuditorPage() {
                     <div style={{ fontSize: 48, marginBottom: 16 }}>🧾</div>
                     <h3
                       style={{
-                        color: "var(--brand-text, #1a2744)",
+                        color: "var(--brand-text)",
                         marginBottom: 8,
                       }}
                     >
@@ -1017,7 +1017,7 @@ export default function AuditorPage() {
                     </h3>
                     <p
                       style={{
-                        color: "var(--brand-text-muted, #8896a5)",
+                        color: "var(--brand-text-muted)",
                         fontSize: 14,
                       }}
                     >
@@ -1036,7 +1036,7 @@ export default function AuditorPage() {
                         boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
                         padding: "20px 24px",
                         borderLeft: `4px solid ${
-                          CATEGORY_COLORS[note.category]?.bg || "#e8edf3"
+                          CATEGORY_COLORS[note.category]?.bg || "var(--brand-border)"
                         }`,
                       }}
                     >
@@ -1054,7 +1054,7 @@ export default function AuditorPage() {
                             rows={3}
                             style={{
                               ...inputStyle,
-                              border: "1.5px solid #2cb5b0",
+                              border: "1.5px solid var(--brand-accent)",
                               resize: "vertical",
                             }}
                           />
@@ -1071,10 +1071,10 @@ export default function AuditorPage() {
                               onChange={(e) => setEditCategory(e.target.value)}
                               style={{
                                 padding: "8px 12px",
-                                border: "1.5px solid #e8edf3",
+                                border: "1.5px solid var(--brand-border)",
                                 borderRadius: 8,
                                 fontSize: 13,
-                                color: "var(--brand-text, #1a2744)",
+                                color: "var(--brand-text)",
                                 background: "var(--brand-surface, white)",
                                 outline: "none",
                               }}
@@ -1089,7 +1089,7 @@ export default function AuditorPage() {
                               style={{
                                 display: "flex",
                                 alignItems: "center",
-                                border: "1.5px solid #e8edf3",
+                                border: "1.5px solid var(--brand-border)",
                                 borderRadius: 8,
                                 padding: "0 12px",
                                 gap: 4,
@@ -1098,7 +1098,7 @@ export default function AuditorPage() {
                               <span
                                 style={{
                                   fontSize: 13,
-                                  color: "var(--brand-text, #1a2744)",
+                                  color: "var(--brand-text)",
                                 }}
                               >
                                 ₱
@@ -1113,7 +1113,7 @@ export default function AuditorPage() {
                                   border: "none",
                                   outline: "none",
                                   fontSize: 14,
-                                  color: "var(--brand-text, #1a2744)",
+                                  color: "var(--brand-text)",
                                   width: 90,
                                   padding: "8px 0",
                                   fontFamily: "inherit",
@@ -1132,10 +1132,10 @@ export default function AuditorPage() {
                                 style={{
                                   padding: "7px 16px",
                                   border:
-                                    "1.5px solid var(--brand-border, #e8edf3)",
+                                    "1.5px solid var(--brand-border)",
                                   borderRadius: 8,
                                   background: "var(--brand-surface, white)",
-                                  color: "var(--brand-text-muted, #8896a5)",
+                                  color: "var(--brand-text-muted)",
                                   fontSize: 13,
                                   fontWeight: 600,
                                   cursor: "pointer",
@@ -1148,7 +1148,7 @@ export default function AuditorPage() {
                                 style={{
                                   padding: "7px 16px",
                                   background:
-                                    "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                                    "var(--brand-gradient)",
                                   border: "none",
                                   borderRadius: 8,
                                   color: "white",
@@ -1191,7 +1191,7 @@ export default function AuditorPage() {
                                   marginLeft: "auto",
                                   fontSize: 16,
                                   fontWeight: 700,
-                                  color: "var(--brand-text, #1a2744)",
+                                  color: "var(--brand-text)",
                                 }}
                               >
                                 ₱
@@ -1205,7 +1205,7 @@ export default function AuditorPage() {
                             style={{
                               fontSize: 14,
                               lineHeight: 1.65,
-                              color: "var(--brand-text, #1a2744)",
+                              color: "var(--brand-text)",
                               marginBottom: 14,
                               whiteSpace: "pre-wrap",
                             }}
@@ -1219,7 +1219,7 @@ export default function AuditorPage() {
                               justifyContent: "space-between",
                             }}
                           >
-                            <span style={{ fontSize: 12, color: "#8896a5" }}>
+                            <span style={{ fontSize: 12, color: "var(--brand-text-muted)" }}>
                               {formatDateTime(note.createdAt)}
                             </span>
                             <div style={{ display: "flex", gap: 8 }}>
@@ -1230,9 +1230,9 @@ export default function AuditorPage() {
                                   borderRadius: 8,
                                   fontSize: 12,
                                   fontWeight: 600,
-                                  border: "1.5px solid #e8edf3",
+                                  border: "1.5px solid var(--brand-border)",
                                   background: "var(--brand-surface, white)",
-                                  color: "var(--brand-text, #1a2744)",
+                                  color: "var(--brand-text)",
                                   cursor: "pointer",
                                 }}
                               >
@@ -1247,7 +1247,7 @@ export default function AuditorPage() {
                                   fontWeight: 600,
                                   border: "1.5px solid #fecaca",
                                   background: "var(--brand-surface, white)",
-                                  color: "var(--brand-danger, #e74c3c)",
+                                  color: "var(--brand-danger)",
                                   cursor: "pointer",
                                 }}
                               >
@@ -1279,14 +1279,14 @@ export default function AuditorPage() {
                     }}
                   >
                     <div style={{ fontSize: 48, marginBottom: 16 }}>💳</div>
-                    <h3 style={{ color: "#1a2744", marginBottom: 8 }}>
+                    <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>
                       {payments.length === 0
                         ? "No payments recorded"
                         : "No payments match your filters"}
                     </h3>
                     <p
                       style={{
-                        color: "var(--brand-text-muted, #8896a5)",
+                        color: "var(--brand-text-muted)",
                         fontSize: 14,
                       }}
                     >
@@ -1323,7 +1323,7 @@ export default function AuditorPage() {
                           <div
                             style={{
                               fontWeight: 700,
-                              color: "var(--brand-text, #1a2744)",
+                              color: "var(--brand-text)",
                               fontSize: 16,
                               marginBottom: 4,
                             }}
@@ -1333,7 +1333,7 @@ export default function AuditorPage() {
                           <div
                             style={{
                               fontSize: 12,
-                              color: "var(--brand-text-muted, #8896a5)",
+                              color: "var(--brand-text-muted)",
                               marginBottom: 8,
                             }}
                           >
@@ -1343,7 +1343,7 @@ export default function AuditorPage() {
                             <div
                               style={{
                                 fontSize: 13,
-                                color: "var(--brand-text-muted, #8896a5)",
+                                color: "var(--brand-text-muted)",
                                 fontStyle: "italic",
                               }}
                             >
@@ -1356,7 +1356,7 @@ export default function AuditorPage() {
                             style={{
                               fontSize: 20,
                               fontWeight: 700,
-                              color: "var(--brand-text, #1a2744)",
+                              color: "var(--brand-text)",
                               marginBottom: 6,
                             }}
                           >
@@ -1381,7 +1381,7 @@ export default function AuditorPage() {
                             <div
                               style={{
                                 fontSize: 11,
-                                color: "var(--brand-text-muted, #8896a5)",
+                                color: "var(--brand-text-muted)",
                                 marginTop: 6,
                               }}
                             >
@@ -1414,7 +1414,7 @@ export default function AuditorPage() {
                     <div style={{ fontSize: 48, marginBottom: 16 }}>📅</div>
                     <h3
                       style={{
-                        color: "var(--brand-text, #1a2744)",
+                        color: "var(--brand-text)",
                         marginBottom: 8,
                       }}
                     >
@@ -1424,7 +1424,7 @@ export default function AuditorPage() {
                     </h3>
                     <p
                       style={{
-                        color: "var(--brand-text-muted, #8896a5)",
+                        color: "var(--brand-text-muted)",
                         fontSize: 14,
                       }}
                     >
@@ -1470,7 +1470,7 @@ export default function AuditorPage() {
                               height: 40,
                               borderRadius: 10,
                               background:
-                                "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                                "var(--brand-gradient)",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
@@ -1486,13 +1486,13 @@ export default function AuditorPage() {
                             <div
                               style={{
                                 fontWeight: 700,
-                                color: "var(--brand-text, #1a2744)",
+                                color: "var(--brand-text)",
                                 fontSize: 15,
                               }}
                             >
                               {b.guestName}
                             </div>
-                            <div style={{ fontSize: 12, color: "#8896a5" }}>
+                            <div style={{ fontSize: 12, color: "var(--brand-text-muted)" }}>
                               🏠 {b.Property?.name || "—"}
                             </div>
                           </div>
@@ -1517,7 +1517,7 @@ export default function AuditorPage() {
                               <div
                                 style={{
                                   fontSize: 11,
-                                  color: "var(--brand-text-muted, #8896a5)",
+                                  color: "var(--brand-text-muted)",
                                   textTransform: "uppercase",
                                   letterSpacing: "0.06em",
                                   marginBottom: 2,
@@ -1529,7 +1529,7 @@ export default function AuditorPage() {
                                 style={{
                                   fontSize: 13,
                                   fontWeight: 600,
-                                  color: "var(--brand-text, #1a2744)",
+                                  color: "var(--brand-text)",
                                 }}
                               >
                                 {item.val}
@@ -1595,7 +1595,7 @@ export default function AuditorPage() {
                 style={{
                   fontSize: 20,
                   fontWeight: 700,
-                  color: "var(--brand-text, #1a2744)",
+                  color: "var(--brand-text)",
                 }}
               >
                 Add Expense
@@ -1610,7 +1610,7 @@ export default function AuditorPage() {
                   height: 32,
                   cursor: "pointer",
                   fontSize: 18,
-                  color: "var(--brand-text, #1a2744)",
+                  color: "var(--brand-text)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -1631,15 +1631,15 @@ export default function AuditorPage() {
                   style={{
                     ...inputStyle,
                     resize: "vertical",
-                    color: "var(--brand-text, #1a2744)",
+                    color: "var(--brand-text)",
                   }}
                   onFocus={(e) =>
                     (e.currentTarget.style.borderColor =
-                      "var(--brand-primary, #2cb5b0)")
+                      "var(--brand-primary)")
                   }
                   onBlur={(e) =>
                     (e.currentTarget.style.borderColor =
-                      "var(--brand-border, #e8edf3)")
+                      "var(--brand-border)")
                   }
                 />
               </div>
@@ -1676,10 +1676,10 @@ export default function AuditorPage() {
                     onChange={(e) => setExpAmount(e.target.value)}
                     style={inputStyle}
                     onFocus={(e) =>
-                      (e.currentTarget.style.borderColor = "#2cb5b0")
+                      (e.currentTarget.style.borderColor = "var(--brand-accent)")
                     }
                     onBlur={(e) =>
-                      (e.currentTarget.style.borderColor = "#e8edf3")
+                      (e.currentTarget.style.borderColor = "var(--brand-border)")
                     }
                   />
                 </div>
@@ -1688,12 +1688,12 @@ export default function AuditorPage() {
               {expError && (
                 <div
                   style={{
-                    background: "var(--brand-error, #fef2f2)",
+                    background: "var(--brand-error)",
                     border: "1px solid #fecaca",
                     borderRadius: 8,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "var(--brand-error-text, #e74c3c)",
+                    color: "var(--brand-error-text)",
                   }}
                 >
                   {expError}
@@ -1706,10 +1706,10 @@ export default function AuditorPage() {
                   style={{
                     flex: 1,
                     padding: 12,
-                    border: "1.5px solid #e8edf3",
+                    border: "1.5px solid var(--brand-border)",
                     borderRadius: 10,
                     background: "var(--brand-surface, white)",
-                    color: "var(--brand-text-muted, #8896a5)",
+                    color: "var(--brand-text-muted)",
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: "pointer",
@@ -1725,12 +1725,12 @@ export default function AuditorPage() {
                     padding: 12,
                     background:
                       expSaving || !expContent.trim()
-                        ? "#e8edf3"
-                        : "linear-gradient(135deg, #1a2744, #2cb5b0)",
+                        ? "var(--brand-border)"
+                        : "var(--brand-gradient)",
                     border: "none",
                     borderRadius: 10,
                     color:
-                      expSaving || !expContent.trim() ? "#8896a5" : "white",
+                      expSaving || !expContent.trim() ? "var(--brand-text-muted)" : "white",
                     fontSize: 14,
                     fontWeight: 600,
                     cursor:

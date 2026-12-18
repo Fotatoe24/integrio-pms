@@ -83,7 +83,7 @@ export default function AdminAccountsPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name or email"
           aria-label="Search accounts"
-          className="w-full rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[var(--rausch)]"
+          className="w-full rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[var(--brand-accent)]"
         />
       </label>
 
@@ -157,7 +157,7 @@ export default function AdminAccountsPage() {
                           type="button"
                           disabled={busyId === a.id}
                           onClick={() => act(a, "suspend")}
-                          className="btn-owner text-[var(--rausch)]!"
+                          className="btn-owner text-[var(--danger)]!"
                         >
                           Suspend
                         </button>

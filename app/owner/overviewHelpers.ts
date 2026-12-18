@@ -225,7 +225,7 @@ export function buildStayMix(bookingsSubset: Booking[]): StayMixEntry[] {
   const meta: Record<StayCategory, { label: string; hrs: string; note: string; colorVar: string }> = {
     day: { label: "Day Short", hrs: "8AM–8PM", note: "Daytime use, no overnight", colorVar: "var(--amber)" },
     night: { label: "Night Short", hrs: "9PM–7AM", note: "Overnight, evening to morning", colorVar: "var(--violet)" },
-    full: { label: "Day Long", hrs: "2PM–11AM", note: "Full-day check-in to check-out", colorVar: "var(--rausch)" },
+    full: { label: "Day Long", hrs: "2PM–11AM", note: "Full-day check-in to check-out", colorVar: "var(--brand-accent)" },
   };
 
   return (["day", "night", "full"] as StayCategory[]).map((key) => ({

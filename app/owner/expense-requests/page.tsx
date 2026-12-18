@@ -38,7 +38,7 @@ interface ExpenseRequest {
 const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   PENDING: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
   APPROVED: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
-  REJECTED: { bg: "rgba(255,56,92,.14)", color: "var(--rausch)" },
+  REJECTED: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
 };
 
 const TABS = ["PENDING", "APPROVED", "REJECTED", "ALL"] as const;
@@ -176,9 +176,9 @@ export default function OwnerExpenseRequestsPage() {
               fontWeight: 600,
               border: "none",
               background:
-                activeTab === tab ? "rgba(255,56,92,.12)" : "transparent",
+                activeTab === tab ? "color-mix(in srgb, var(--brand-accent) 12%, transparent)" : "transparent",
               color:
-                activeTab === tab ? "var(--rausch)" : "var(--brand-text-muted)",
+                activeTab === tab ? "var(--brand-accent)" : "var(--brand-text-muted)",
               cursor: "pointer",
             }}
           >
@@ -295,7 +295,7 @@ export default function OwnerExpenseRequestsPage() {
                       rel="noreferrer"
                       style={{
                         fontSize: 12,
-                        color: "var(--rausch)",
+                        color: "var(--danger)",
                         fontWeight: 600,
                       }}
                     >
@@ -307,7 +307,7 @@ export default function OwnerExpenseRequestsPage() {
                       style={{
                         marginTop: 8,
                         fontSize: 12,
-                        color: "var(--rausch)",
+                        color: "var(--danger)",
                         fontStyle: "italic",
                       }}
                     >
@@ -378,9 +378,9 @@ export default function OwnerExpenseRequestsPage() {
                           borderRadius: 10,
                           fontSize: 13,
                           fontWeight: 700,
-                          border: "1px solid rgba(255,56,92,.3)",
-                          background: "rgba(255,56,92,.08)",
-                          color: "var(--rausch)",
+                          border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+                          background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+                          color: "var(--danger)",
                           cursor: rejectionReason.trim()
                             ? "pointer"
                             : "not-allowed",
@@ -432,9 +432,9 @@ export default function OwnerExpenseRequestsPage() {
                           borderRadius: 10,
                           fontSize: 13,
                           fontWeight: 700,
-                          border: "1px solid rgba(255,56,92,.3)",
-                          background: "rgba(255,56,92,.08)",
-                          color: "var(--rausch)",
+                          border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
+                          background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+                          color: "var(--danger)",
                           cursor: "pointer",
                         }}
                       >
