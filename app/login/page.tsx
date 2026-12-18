@@ -51,6 +51,7 @@ export default function LoginPage() {
           role: user.role,
           owner_id: user.owner_id ?? null,
           avatarColor: user.avatarColor,
+          avatarUrl: user.avatarUrl ?? null,
           mustChangePassword: !!user.mustChangePassword,
         })
       );

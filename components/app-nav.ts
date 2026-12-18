@@ -133,6 +133,7 @@ export function navFor(role: string | null | undefined): NavSection[] {
 
 const EXTRA_TITLES: Record<string, string> = {
   "/settings": "Settings",
+  "/profile": "Profile",
   "/owner/bookings": "Bookings",
   "/owner/calendar": "Calendar",
 };

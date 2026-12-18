@@ -77,6 +77,8 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/dashboard/reports": OWNERS,
   "/dashboard/bookings": [...OWNERS, "HOUSEKEEPING", "BOOKER", "STAFF"],
   "/dashboard/calendar": [...OWNERS, "HOUSEKEEPING", "BOOKER", "STAFF"],
+  // Account-wide settings (iCal) belong to owners; everyone has /profile.
+  "/settings": OWNERS,
 };
 
 function findRouteRule(pathname: string): string | null {

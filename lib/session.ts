@@ -17,6 +17,7 @@ export interface IntegrioUser {
   role: string;
   owner_id: string | null;
   avatarColor?: string;
+  avatarUrl?: string | null;
   mustChangePassword?: boolean;
 }
 
@@ -57,6 +58,8 @@ export function useCurrentUser(): IntegrioUser | null {
 
 export function setCurrentUser(user: IntegrioUser) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+  // "storage" only fires in other tabs; tell this tab's hooks too.
+  window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
 }
 
 /**

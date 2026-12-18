@@ -11,6 +11,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAccountSettings } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { isActive, navFor, titleFor } from "./app-nav";
+import { Avatar } from "./Avatar";
 
 function useRedFlagCount(enabled: boolean) {
   const [count, setCount] = useState(0);
@@ -151,6 +152,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="border-t border-white/10 p-3">
+          {canAccess(user?.role, "/settings") && (
           <Link
             href="/settings"
             aria-current={pathname === "/settings" ? "page" : undefined}
@@ -164,14 +166,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <Settings size={17} />
             Settings
           </Link>
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 p-2.5">
-            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-[image:var(--brand-gradient)] text-sm font-bold">
-              {user?.name?.charAt(0).toUpperCase() ?? "·"}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{user?.name ?? " "}</p>
-              <p className="truncate text-xs text-white/50">{roleLabel(user?.role)}</p>
-            </div>
+          )}
+          <div
+            className={cn(
+              "flex items-center gap-1 rounded-lg p-1.5 transition-colors",
+              pathname === "/profile" ? "bg-white/15" : "bg-white/5"
+            )}
+          >
+            <Link
+              href="/profile"
+              aria-current={pathname === "/profile" ? "page" : undefined}
+              title="Your profile"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 hover:bg-white/5"
+            >
+              <Avatar name={user?.name} url={user?.avatarUrl} color={user?.avatarColor} size={36} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{user?.name ?? " "}</span>
+                <span className="block truncate text-xs text-white/50">View profile · {roleLabel(user?.role)}</span>
+              </span>
+            </Link>
             <button
               type="button"
               onClick={logout}
@@ -209,6 +222,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           >
             {resolvedTheme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
+          <Link href="/profile" aria-label="Your profile" title="Your profile" className="rounded-full ring-2 ring-transparent transition hover:ring-[var(--brand-accent)]/40">
+            <Avatar name={user?.name} url={user?.avatarUrl} color={user?.avatarColor} size={34} />
+          </Link>
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">

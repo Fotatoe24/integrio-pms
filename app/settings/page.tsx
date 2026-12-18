@@ -3,37 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getCurrentUser, IntegrioUser } from "@/lib/session";
-import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/lib/supabase";
 import { isOwnerRole } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
 import { dashboardGet } from "@/lib/account-data";
-
-const ROLE_BADGE: Record<string, { bg: string; color: string; label: string }> =
-  {
-    owner: { bg: "#e8d5f5", color: "#5a2d82", label: "Owner" },
-    booker: { bg: "#d1ecf1", color: "#0c5460", label: "Booker" },
-    auditor: { bg: "#fff3cd", color: "#856404", label: "Auditor" },
-    housekeeping: { bg: "#d4edda", color: "#155724", label: "Housekeeping" },
-    ADMIN: { bg: "#e8d5f5", color: "#5a2d82", label: "Owner" },
-    STAFF: { bg: "#d1ecf1", color: "#0c5460", label: "Booker" },
-  };
-
-const THEME_OPTIONS: {
-  value: "light" | "dark" | "system";
-  label: string;
-  icon: string;
-  desc: string;
-}[] = [
-  { value: "light", label: "Light", icon: "☀️", desc: "Always use light mode" },
-  { value: "dark", label: "Dark", icon: "🌙", desc: "Always use dark mode" },
-  {
-    value: "system",
-    label: "System",
-    icon: "🖥️",
-    desc: "Match your device settings",
-  },
-];
 
 interface IcalProperty {
   id: string;
@@ -46,9 +19,7 @@ interface IcalProperty {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   const [user, setUser] = useState<IntegrioUser | null>(null);
-  const [saved, setSaved] = useState(false);
 
   const [icalProperties, setIcalProperties] = useState<IcalProperty[]>([]);
   const [icalLoading, setIcalLoading] = useState(true);
@@ -121,15 +92,8 @@ export default function SettingsPage() {
     setTogglingId(null);
   }
 
-  async function handleThemeChange(value: "light" | "dark" | "system") {
-    await setTheme(value);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  }
-
   if (!user) return null;
 
-  const badge = ROLE_BADGE[user.role] || ROLE_BADGE.booker;
   const canManageSync = isOwnerRole(user.role);
 
   return (
@@ -151,124 +115,21 @@ export default function SettingsPage() {
           <p
             style={{ color: "var(--brand-text-muted)", fontSize: 14 }}
           >
-            Manage your account preferences
+            Settings that apply to your whole business account
           </p>
         </div>
 
-        {/* Appearance section */}
-        <div
-          style={{
-            background: "var(--brand-surface, white)",
-            borderRadius: 16,
-            boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-            padding: "28px 28px",
-            marginBottom: 20,
-          }}
+        {/* Personal settings moved to the profile page */}
+        <a
+          href="/profile"
+          className="mb-5 flex items-center justify-between gap-4 rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-5 text-sm transition-colors hover:border-[var(--brand-accent)]/50"
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: 20,
-            }}
-          >
-            <div>
-              <h2
-                style={{
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: "var(--brand-text)",
-                  marginBottom: 4,
-                }}
-              >
-                Appearance
-              </h2>
-              <p
-                style={{
-                  fontSize: 13,
-                  color: "var(--brand-text-muted)",
-                }}
-              >
-                Choose how Integrio looks on this and all your devices
-              </p>
-            </div>
-            {saved && (
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: "#155724",
-                  background: "#d4edda",
-                  borderRadius: 20,
-                  padding: "4px 12px",
-                }}
-              >
-                ✓ Saved
-              </span>
-            )}
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 12,
-            }}
-          >
-            {THEME_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => handleThemeChange(opt.value)}
-                style={{
-                  padding: "20px 16px",
-                  borderRadius: 12,
-                  border:
-                    theme === opt.value
-                      ? "2px solid var(--brand-accent)"
-                      : "1.5px solid var(--brand-border)",
-                  background:
-                    theme === opt.value
-                      ? "rgba(44,181,176,0.08)"
-                      : "var(--brand-surface, white)",
-                  cursor: "pointer",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 8,
-                  transition: "all 0.15s",
-                }}
-              >
-                <span style={{ fontSize: 28 }}>{opt.icon}</span>
-                <span
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: "var(--brand-text)",
-                  }}
-                >
-                  {opt.label}
-                </span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: "var(--brand-text-muted)",
-                    textAlign: "center",
-                  }}
-                >
-                  {opt.desc}
-                </span>
-                {theme === opt.value && (
-                  <span
-                    style={{ fontSize: 11, fontWeight: 600, color: "var(--brand-accent)" }}
-                  >
-                    Active
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
+          <span>
+            <span className="block font-bold">Your profile</span>
+            <span className="text-[var(--brand-text-muted)]">Photo, name, phone, appearance and password live on your profile.</span>
+          </span>
+          <span className="font-semibold text-[var(--brand-accent)]">Open →</span>
+        </a>
 
         {/* Account-level iCal switch — owners only */}
         {canManageSync && account && (
@@ -453,126 +314,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* Account info section */}
-        <div
-          style={{
-            background: "var(--brand-surface, white)",
-            borderRadius: 16,
-            boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-            padding: "28px 28px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: 16,
-              fontWeight: 700,
-              color: "var(--brand-text)",
-              marginBottom: 20,
-            }}
-          >
-            Account
-          </h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 13,
-                  color: "var(--brand-text-muted)",
-                }}
-              >
-                Name
-              </span>
-              <span
-                style={{
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: "var(--brand-text)",
-                }}
-              >
-                {user.name}
-              </span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 13,
-                  color: "var(--brand-text-muted)",
-                }}
-              >
-                Email
-              </span>
-              <span
-                style={{
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: "var(--brand-text)",
-                }}
-              >
-                {user.email}
-              </span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 13,
-                  color: "var(--brand-text-muted)",
-                }}
-              >
-                Role
-              </span>
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  background: badge.bg,
-                  color: badge.color,
-                  borderRadius: 20,
-                  padding: "3px 10px",
-                }}
-              >
-                {badge.label}
-              </span>
-            </div>
-            <div
-              style={{
-                paddingTop: 8,
-                borderTop: "1px solid var(--brand-border)",
-              }}
-            >
-              <a
-                href="/change-password"
-                style={{
-                  display: "inline-block",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: "var(--brand-accent)",
-                  textDecoration: "none",
-                  marginTop: 12,
-                }}
-              >
-                Change password →
-              </a>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

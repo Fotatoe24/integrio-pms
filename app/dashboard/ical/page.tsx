@@ -316,6 +316,7 @@ export default function IcalPage() {
                               ? "⏳ Syncing..."
                               : "↻ Sync now anyway"}
                           </button>
+                          {settings?.canEdit && (
                           <div
                             style={{
                               fontSize: 12,
@@ -331,6 +332,7 @@ export default function IcalPage() {
                               Settings →
                             </a>
                           </div>
+                          )}
                         </>
                       ) : (
                         <button

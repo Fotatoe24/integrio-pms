@@ -7,7 +7,6 @@ import {
   useState,
   ReactNode,
 } from "react";
-import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/session";
 
 type ThemeMode = "light" | "dark" | "system";
@@ -56,14 +55,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
       // Then sync from DB if logged in
       if (user) {
-        const { data } = await supabase
-          .from("User")
-          .select("theme_preference")
-          .eq("id", user.id)
-          .single();
+        const data = await fetch("/api/profile")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+        const saved = data?.profile?.themePreference as ThemeMode | null | undefined;
 
-        if (data?.theme_preference) {
-          const pref = data.theme_preference as ThemeMode;
+        if (saved && ["light", "dark", "system"].includes(saved)) {
+          const pref = saved;
           setThemeState(pref);
           localStorage.setItem("integrio_theme", pref);
           const resolved = pref === "system" ? getSystemTheme() : pref;
@@ -99,10 +97,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // Persist to DB
     const user = getCurrentUser();
     if (user) {
-      await supabase
-        .from("User")
-        .update({ theme_preference: newTheme })
-        .eq("id", user.id);
+      await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ themePreference: newTheme }),
+      }).catch(() => {});
     }
   }
 

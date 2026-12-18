@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
         name: user.name,
         role: user.role,
         avatarColor: user.avatarColor,
+        avatarUrl: user.avatar_url ?? null,
         mustChangePassword: !!user.mustChangePassword,
       },
     })
