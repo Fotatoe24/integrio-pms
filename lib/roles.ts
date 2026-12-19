@@ -96,6 +96,12 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/api/inventory/counts": [...OWNERS, "AUDITOR", "HOUSEKEEPING"],
   "/api/inventory/unit": [...OWNERS, "BOOKER", "STAFF", "HOUSEKEEPING"],
   "/api/inventory/movements": [...OWNERS, "BOOKER", "STAFF", "AUDITOR", "HOUSEKEEPING"],
+  // Staffing: everyone on the team has their own schedule under /staff;
+  // setup and pay are owner-only. Routes for staff with manager flags
+  // (can_schedule, …) check the flag in the handler.
+  "/staff": [...OWNERS, "BOOKER", "STAFF", "AUDITOR", "HOUSEKEEPING"],
+  "/api/staff": [...OWNERS, "BOOKER", "STAFF", "AUDITOR", "HOUSEKEEPING"],
+  "/staff/settings": OWNERS,
   // Account-wide settings (iCal) belong to owners; everyone has /profile.
   "/settings": OWNERS,
 };

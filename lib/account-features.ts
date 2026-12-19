@@ -3,14 +3,15 @@
 // Dependency-free so server routes, proxy code and client components can
 // all import it.
 
-export type AccountFeature = "ical" | "commission" | "pos" | "banquet" | "inventory";
+export type AccountFeature = "ical" | "commission" | "pos" | "banquet" | "inventory" | "staffing";
 
 export type FeatureColumn =
   | "ical_enabled"
   | "commission_enabled"
   | "pos_enabled"
   | "banquet_enabled"
-  | "inventory_enabled";
+  | "inventory_enabled"
+  | "staffing_enabled";
 
 export const ACCOUNT_FEATURES: Record<
   AccountFeature,
@@ -60,6 +61,13 @@ export const ACCOUNT_FEATURES: Record<
     short: "Inventory",
     defaultOn: false,
     migration: "db/migrations/20261222_inventory.sql",
+  },
+  staffing: {
+    column: "staffing_enabled",
+    label: "Staffing",
+    short: "Staffing",
+    defaultOn: false,
+    migration: "db/migrations/20261223_staffing.sql",
   },
 };
 

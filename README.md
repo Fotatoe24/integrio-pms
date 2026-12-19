@@ -13,6 +13,7 @@ project settings too.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
+npm test           # unit tests for the pure modules (lib/**/*.test.mjs)
 ```
 
 `.env.local` needs:
@@ -37,6 +38,7 @@ editor, in filename order. All of them are safe to run again.
 | `20261220_commissions.sql` | Per-account commissions switch (off by default) |
 | `20261221_pos_and_banquets.sql` | Restaurant POS and Banquets switches (off by default) and their tables: `MenuItem`, `PosOrder`, `PosOrderItem`, `BanquetVenue`, `BanquetEvent`, `BanquetPayment` |
 | `20261222_inventory.sql` | Inventory switch (off by default), its tables (`InventoryItem`, `InventoryLocation`, `InventoryStock`, `InventoryPar`, `InventoryMovement`, `InventoryCount`, `InventoryCountLine`) and the `inventory_move()` function that moves stock in one transaction |
+| `20261223_staffing.sql` | Staffing switch (off by default); pay, PIN, permission and rest-day columns on `Employee` (backfilled `owner_id`, row-level security on); tables for settings, shifts, templates, requests, availability, time entries, breaks, kiosk devices, leave, pay rules, holidays, pay periods, pay lines and notifications |
 
 ## Creating accounts
 
@@ -77,9 +79,10 @@ The platform admin switches features on or off per account on
 | Restaurant POS | `pos_enabled` | off | `/pos` for owners, bookers and staff: take orders, open tabs, charge, void, link an order to an in-house stay. Owners manage the menu on `/pos/menu`. |
 | Banquets | `banquet_enabled` | off | `/banquets` for owners, bookers and staff: function-room events, deposits and payments, with no double-booking of a venue. Owners manage venues and can delete events and payments. |
 | Inventory | `inventory_enabled` | off | `/inventory`: supplies, linens and assets in storage, units and the laundry, with par levels, a movement log and stock counts. Housekeeping gets a per-unit panel in the Checklist tab. See [Inventory](#inventory). |
+| Staffing | `staffing_enabled` | off | Staff pay, permissions, pay rules and holidays on `/staff/settings` (owners). Schedules, time clock, timesheets, leave and payroll come next. See [Staffing](#staffing). |
 
-Only the platform admin can switch Restaurant POS, Banquets and Inventory;
-owners can't.
+Only the platform admin can switch Restaurant POS, Banquets, Inventory and
+Staffing; owners can't.
 When a feature is off, its menu items are hidden, its pages show a notice and
 its API routes return 403. All feature definitions live in
 `lib/account-features.ts`; add a new one there and every layer picks it up.
@@ -210,6 +213,48 @@ Moving more than a location holds is refused with 409 and what's there
 level, units below par with a check-in today, items reported
 missing in the last 7 days, and counts waiting for review.
 
+## Staffing
+
+Scheduling, time clock, timesheets, leave and payroll for the team, built in
+steps (see the staffing spec). Needs `20261223_staffing.sql` and the
+account's Staffing switch on.
+
+**Built so far: setup** (`/staff/settings`, owners only)
+
+- **People**: every staff login gets an `Employee` row on first use (an
+  existing row for that login is claimed, not duplicated). Owners can add
+  people who never sign in. Per person: paid by the hour, day or month, the
+  rate, rest days, a kiosk PIN (stored as a bcrypt hash; the API only says
+  whether one is set), and extra permissions: build the schedule, approve
+  timesheets, approve leave and swaps.
+- **Pay rules** start from Philippine rules: overtime +25% (+30% on holidays
+  and rest days), night differential +10% from 10 PM to 6 AM, rest day +30%,
+  regular holiday 200%, special day 130% (150% on a rest day). Owners must
+  confirm them against current DOLE rules. A calculator on the page shows what
+  a shift pays with the current rules.
+- **Holidays**: the year's Philippine holidays fixed by law, with Holy Week
+  computed from Easter. Proclaimed days (Eid'l Fitr, Eid'l Adha, Chinese New
+  Year, extra special days) are added by hand each year.
+- **Leave types** (Vacation, Sick, Emergency, Unpaid to start) and the
+  account's settings: shift acceptance, swaps, hour caps, rest between
+  shifts, late grace, auto clock-out, allowed networks, pay period, overtime
+  threshold.
+
+**How pay is worked out** (`lib/staffing/pay.ts`, shared by schedule
+estimates and payroll): each entry is split into minutes less its unpaid
+break. Overtime is past the daily threshold within a workday (the Manila date
+the entry started, so an overnight shift is one workday); holidays and rest
+days go by each minute's own date. In each kind of rule the highest priority
+wins; multipliers multiply, a fixed rate replaces the hourly rate. A per-shift
+override (multiplier, rate or fixed total) replaces the rules. Daily rates pay
+the day rate per workday plus premiums; monthly salaries pay their share of
+the period plus premiums, with hourly = salary × 12 ÷ working days a year ÷
+the overtime threshold.
+
+**Who sees pay:** owners (and, later, the auditor read-only). Staff-facing
+routes never return rates or PIN hashes, and the platform admin sees only the
+switch.
+
 ## Profile
 
 Every role has `/profile`: name, phone, photo (stored in the `avatars`
@@ -228,6 +273,12 @@ bucket, max 1 MB), avatar colour, theme and password change.
   (input parsing, money, receivers, Manila dates, missing-migration errors)
 - `lib/income.ts`: one shape for income from every source, with the period,
   per-source, per-receiver and per-month totals (client and server)
+- `lib/staffing/parseShift.ts`: quick shift entry ("9-5", "9a-5p",
+  "22:00-06:00") to start and end times
+- `lib/staffing/pay.ts` + `lib/staffing/holidays.ts`: the pay engine,
+  default Philippine rules and holidays (pure, unit tested)
+- `lib/staffing/server.ts`: first-use staffing setup and the shapes its API
+  routes return
 - `lib/addon-money.ts`: server reads of add-on money for the rest of the app
   (income rows, room charges, calendar events), skipped when a feature is off
 - `lib/inventory.ts`: inventory kinds, movement rules, who may move what and

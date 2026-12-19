@@ -3,6 +3,7 @@
 import {
   Banknote,
   BookOpenText,
+  CalendarClock,
   Boxes,
   Building2,
   CalendarDays,
@@ -102,6 +103,12 @@ const OWNER_NAV: NavSection[] = [
       { href: "/inventory", label: "Inventory", icon: Boxes, feature: "inventory" },
       { href: "/inventory/items", label: "Stock items", icon: PackageCheck, feature: "inventory" },
     ],
+  },
+  {
+    title: "Staff",
+    icon: CalendarClock,
+    collapsible: true,
+    items: [{ href: "/staff/settings", label: "Staff setup", icon: SlidersHorizontal, feature: "staffing" }],
   },
   {
     title: "Setup",

@@ -104,8 +104,8 @@ export default function AdminAccountsPage() {
 
       <Card className="overflow-hidden">
         {/* Table layout on wide screens; below xl each account is a card.
-            repeat(5, …) is one column per account feature: change it with FEATURE_KEYS. */}
-        <div className="hidden xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(5,80px)_104px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] xl:grid">
+            repeat(6, …) is one column per account feature: change it with FEATURE_KEYS. */}
+        <div className="hidden xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(6,72px)_104px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] xl:grid">
           <span>Account</span>
           <span>Staff</span>
           <span>Units</span>
@@ -132,7 +132,7 @@ export default function AdminAccountsPage() {
               const open = openId === a.id;
               return (
                 <li key={a.id}>
-                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 sm:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(5,80px)_104px]">
+                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 sm:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(6,72px)_104px]">
                     <button
                       type="button"
                       onClick={() => setOpenId(open ? null : a.id)}
