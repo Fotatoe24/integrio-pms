@@ -56,6 +56,35 @@ BEGIN
 END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS employee_ical_token_idx ON "Employee" (ical_token) WHERE ical_token IS NOT NULL;
 
+-- ── Older tables with the same names ─────────────────────────────────────
+-- An earlier schema may already hold tables called "Shift", "Holiday",
+-- "LeaveRequest" and so on, without owner_id. The app never reads them. Move
+-- them, data and all, into the legacy_staffing schema so the new ones can be
+-- created; nothing is dropped. Tables this migration made are left alone.
+CREATE SCHEMA IF NOT EXISTS legacy_staffing;
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['StaffSettings','ShiftTemplate','Shift','ShiftRequest',
+    'Availability','TimeEntry','BreakEntry','KioskDevice','KioskAttempt','LeaveType',
+    'LeaveAllowance','LeaveRequest','PayRule','Holiday','PayPeriod','PayLine',
+    'StaffNotification']
+  LOOP
+    IF EXISTS (SELECT 1 FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = t)
+       AND NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = t AND column_name = 'owner_id')
+    THEN
+      IF EXISTS (SELECT 1 FROM information_schema.tables
+                  WHERE table_schema = 'legacy_staffing' AND table_name = t) THEN
+        RAISE EXCEPTION 'public."%" has no owner_id and legacy_staffing."%" already exists. Rename one of them, then run this again.', t, t;
+      END IF;
+      EXECUTE format('ALTER TABLE public.%I SET SCHEMA legacy_staffing', t);
+      RAISE NOTICE 'Moved the older public."%" to legacy_staffing."%"', t, t;
+    END IF;
+  END LOOP;
+END $$;
+
 -- ── Settings (one row per account) ───────────────────────────────────────
 CREATE TABLE IF NOT EXISTS "StaffSettings" (
   id                        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
