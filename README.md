@@ -178,7 +178,9 @@ bucket, max 1 MB), avatar colour, theme and password change.
 - `lib/dashboard-queries.ts` + `app/api/dashboard/[query]`: account-scoped
   dashboard reads, with pagination
 - `components/AppShell.tsx` + `components/app-nav.ts`: the shared sidebar
-  layout and each role's menu
+  layout and each role's menu. The owner menu's groups (Bookings, Income,
+  Expenses, Add-ons, Setup) are dropdowns: the one holding the current page
+  opens by itself, and the others stay as the user left them (saved per browser)
 - `components/Avatar.tsx`: profile photo or initials
 - `components/IncomeBySource.tsx`, `components/ReceiverCollections.tsx`,
   `components/RoomCharges.tsx`: the add-on money on Financials, Receivers and
