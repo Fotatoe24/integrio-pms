@@ -1,55 +1,52 @@
+// Sets a new password from a one-time link (forgot password or staff invite).
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { hashPassword } from "@/lib/auth";
+import { passwordProblem } from "@/lib/password";
+import { hashResetToken } from "@/lib/reset-token";
+
+export const dynamic = "force-dynamic";
+
+const INVALID = "This link is invalid or has already been used. Ask for a new one.";
 
 export async function POST(req: NextRequest) {
   try {
-    const { token, password } = await req.json();
-    if (!token || !password) {
-      return NextResponse.json({ error: "Missing fields." }, { status: 400 });
+    const { token, password } = await req.json().catch(() => ({}));
+    if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
+      return NextResponse.json({ error: INVALID }, { status: 400 });
     }
+    const problem = passwordProblem(password);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
-    // Find user with valid token
     const { data: user } = await supabaseAdmin
       .from("User")
-      .select("id, reset_token_expires")
-      .eq("reset_token", token)
-      .single();
+      .select("id, status, reset_token_expires")
+      .eq("reset_token", hashResetToken(token))
+      .maybeSingle();
 
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired reset link." },
-        { status: 400 }
-      );
+    if (!user || user.status === "revoked" || user.status === "suspended") {
+      return NextResponse.json({ error: INVALID }, { status: 400 });
+    }
+    if (!user.reset_token_expires || new Date() > new Date(user.reset_token_expires)) {
+      return NextResponse.json({ error: "This link has expired. Ask for a new one." }, { status: 400 });
     }
 
-    // Check expiry
-    if (new Date() > new Date(user.reset_token_expires)) {
-      return NextResponse.json(
-        { error: "Reset link has expired. Please request a new one." },
-        { status: 400 }
-      );
-    }
-
-    // Hash new password and clear token
-    const hashed = await hashPassword(password);
-    await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("User")
       .update({
-        password: hashed,
+        password: await hashPassword(password),
         reset_token: null,
         reset_token_expires: null,
         temp_password: null,
+        mustChangePassword: false,
         status: "active",
       })
       .eq("id", user.id);
+    if (error) return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
 
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Reset password error:", err);
-    return NextResponse.json(
-      { error: "Something went wrong." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
 }

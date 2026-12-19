@@ -7,6 +7,8 @@ import { AUTH_CSS } from "@/components/auth-styles";
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  // Staff invites reuse this page to choose a first password.
+  const invite = searchParams.get("invite") === "1";
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -16,12 +18,12 @@ function ResetPasswordForm() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    document.title = "Reset Password — Integrio";
+    document.title = invite ? "Set up your account — Integrio" : "Reset Password — Integrio";
     if (!token) {
       setStatus("error");
       setMessage("Invalid or missing reset link. Please request a new one.");
     }
-  }, [token]);
+  }, [token, invite]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,9 +34,9 @@ function ResetPasswordForm() {
       return;
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
       setStatus("error");
-      setMessage("Password must be at least 8 characters.");
+      setMessage(password.length < 8 ? "Password must be at least 8 characters." : "Password must be at most 72 characters.");
       return;
     }
 
@@ -46,7 +48,7 @@ function ResetPasswordForm() {
       body: JSON.stringify({ token, password }),
     });
 
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
 
     if (!res.ok) {
       setStatus("error");
@@ -55,7 +57,7 @@ function ResetPasswordForm() {
     }
 
     setStatus("success");
-    setMessage("Password updated successfully!");
+    setMessage(invite ? "You're all set." : "Password updated successfully!");
     setTimeout(() => {
       window.location.href = "/login";
     }, 2000);
@@ -74,7 +76,7 @@ function ResetPasswordForm() {
               fontWeight: 400,
             }}
           >
-            Password Updated!
+            {invite ? "You're all set!" : "Password Updated!"}
           </h2>
           <p
             style={{
@@ -82,7 +84,7 @@ function ResetPasswordForm() {
               color: "var(--gray)",
             }}
           >
-            Redirecting to login...
+            {invite ? "Taking you to sign in..." : "Redirecting to login..."}
           </p>
         </div>
       ) : !token ? (
@@ -112,8 +114,8 @@ function ResetPasswordForm() {
       ) : (
         <>
           <div className="login-header">
-            <h1>Reset password</h1>
-            <p>Enter your new password below</p>
+            <h1>{invite ? "Choose your password" : "Reset password"}</h1>
+            <p>{invite ? "Set a password to finish setting up your Integrio account" : "Enter your new password below"}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="login-form">
@@ -171,7 +173,7 @@ function ResetPasswordForm() {
               {status === "loading" ? (
                 <span className="spinner" />
               ) : (
-                "Update password"
+                invite ? "Set password" : "Update password"
               )}
             </button>
 

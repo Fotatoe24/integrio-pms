@@ -12,12 +12,25 @@ export async function POST(req: NextRequest) {
 
     // Accept either an email or a username in the same field, since
     // Evangelina logs in by username and Integrio historically used email.
+    // Two plain lookups: user input never goes into a PostgREST filter string.
+    if (typeof email !== 'string' || typeof password !== 'string' || email.length > 254) {
+      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
+    }
     const identifier = email.toLowerCase().trim()
-    const { data: user, error } = await supabaseAdmin
+    let { data: user, error } = await supabaseAdmin
       .from('User')
       .select('*')
-      .or(`email.eq.${identifier},username.eq.${identifier}`)
+      .eq('email', identifier)
+      .limit(1)
       .maybeSingle()
+    if (!error && !user) {
+      ;({ data: user, error } = await supabaseAdmin
+        .from('User')
+        .select('*')
+        .eq('username', identifier)
+        .limit(1)
+        .maybeSingle())
+    }
 
     if (error || !user) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })

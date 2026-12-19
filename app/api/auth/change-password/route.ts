@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { hashPassword, verifyPassword, verifyToken, createToken } from '@/lib/auth'
+import { passwordProblem } from '@/lib/password'
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,11 +15,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { currentPassword, newPassword } = await req.json()
-    if (!newPassword || newPassword.length < 8) {
-      return NextResponse.json(
-        { error: 'New password must be at least 8 characters.' },
-        { status: 400 }
-      )
+    const problem = passwordProblem(newPassword)
+    if (problem) {
+      return NextResponse.json({ error: problem }, { status: 400 })
     }
 
     const { data: dbUser } = await supabaseAdmin

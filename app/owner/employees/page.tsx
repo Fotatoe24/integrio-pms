@@ -6,7 +6,14 @@ import { ROLE_COLORS, STATUS_COLORS, inputStyle, labelStyle, formatDateTime } fr
 import { ROLES, Employee } from "../types";
 
 export default function OwnerEmployeesPage() {
-  const { employees, inviteEmployee, revokeEmployee, reactivateEmployee, removeEmployee } = useOwnerData();
+  const { employees, inviteEmployee, resendInvite, revokeEmployee, reactivateEmployee, removeEmployee } = useOwnerData();
+  const [resend, setResend] = useState<{ id: string; text: string; ok: boolean } | null>(null);
+
+  async function handleResend(emp: Employee) {
+    setResend({ id: emp.id, text: "Sending…", ok: true });
+    const r = await resendInvite(emp);
+    setResend({ id: emp.id, text: r.ok ? `New invite sent to ${emp.email}` : r.error || "Couldn't resend.", ok: r.ok });
+  }
 
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteName, setInviteName] = useState("");
@@ -116,7 +123,33 @@ export default function OwnerEmployeesPage() {
                     <div style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>{emp.email}</div>
                     {emp.invited_at && emp.status === "invited" && (
                       <div style={{ fontSize: 11, color: "var(--amber)", marginTop: 2 }}>
-                        Invited {formatDateTime(emp.invited_at)} · Awaiting first login
+                        Invited {formatDateTime(emp.invited_at)} · Hasn&apos;t set a password yet
+                      </div>
+                    )}
+                    {emp.status === "invited" && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleResend(emp)}
+                          disabled={resend?.id === emp.id && resend.text === "Sending…"}
+                          style={{
+                            padding: "4px 12px",
+                            borderRadius: 8,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            border: "1px solid var(--brand-border)",
+                            background: "transparent",
+                            color: "var(--brand-accent)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Resend invite
+                        </button>
+                        {resend?.id === emp.id && (
+                          <span role="status" style={{ fontSize: 12, color: resend.ok ? "var(--brand-text-muted)" : "var(--danger)" }}>
+                            {resend.text}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>

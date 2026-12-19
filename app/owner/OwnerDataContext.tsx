@@ -36,6 +36,7 @@ interface OwnerDataContextValue {
     email: string;
     role: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  resendInvite: (emp: Employee) => Promise<{ ok: boolean; error?: string }>;
   revokeEmployee: (emp: Employee) => Promise<void>;
   reactivateEmployee: (emp: Employee) => Promise<void>;
   removeEmployee: (emp: Employee) => Promise<void>;
@@ -123,7 +124,7 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
       chain,
       supabase
         .from("User")
-        .select("id, name, email, role, status, createdAt, invited_at, temp_password")
+        .select("id, name, email, role, status, createdAt, invited_at")
         .eq("owner_id", ownerId)
         .order("createdAt", { ascending: false }),
       supabase.from("ExpenseNote").select("*").eq("owner_id", ownerId).order("createdAt", { ascending: false }),
@@ -195,17 +196,32 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/invite-employee", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        // The account and owner name come from the session on the server.
         body: JSON.stringify({
           name: input.name.trim(),
           email: input.email.trim().toLowerCase(),
           role: input.role,
-          ownerId: user.id,
-          ownerName: user.name,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      // 502: the person was added but the email failed; show them in the list.
+      if (res.ok || json.canResend) await loadAll(user);
       if (!res.ok) return { ok: false, error: json.error || "Failed to send invite." };
-      await loadAll(user);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Something went wrong. Please try again." };
+    }
+  }
+
+  async function resendInvite(emp: Employee) {
+    try {
+      const res = await fetch("/api/invite-employee", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resendId: emp.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, error: json.error || "Couldn't resend the invite." };
       return { ok: true };
     } catch {
       return { ok: false, error: "Something went wrong. Please try again." };
@@ -250,6 +266,7 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
     addReceiver,
     removeReceiver,
     inviteEmployee,
+    resendInvite,
     revokeEmployee,
     reactivateEmployee,
     removeEmployee,
