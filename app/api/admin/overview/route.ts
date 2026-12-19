@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { requireApiRole } from "@/lib/server-session";
+import { ACCOUNT_FEATURES, FEATURE_KEYS } from "@/lib/account-features";
 import { isAccountOwner, publicUser } from "../shared";
 
 export async function GET(req: NextRequest) {
@@ -49,6 +50,11 @@ export async function GET(req: NextRequest) {
       autoSync: props.filter((p) => p.autoSyncEnabled && p.airbnbIcalUrl).length,
       unassignedProperties: props.filter((p) => !p.owner_id).length,
     },
+    // How many accounts have each feature on (switch states only, no business data).
+    features: FEATURE_KEYS.map((f) => ({
+      feature: f,
+      on: owners.filter((o) => (o as Record<string, unknown>)[ACCOUNT_FEATURES[f].column] === true).length,
+    })),
     syncIssues,
     // Missing until the migration creates the table; show an empty list.
     audit: audit.error ? [] : audit.data ?? [],

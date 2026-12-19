@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { KeyRound, Search } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
 import { normalizeRole, roleLabel } from "@/lib/roles";
 import { getCurrentUser } from "@/lib/session";
-import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill } from "../ui";
+import { adminCached, adminFetch, Card, ConfirmDialog, ErrorBanner, FilterChips, formatDate, PageTitle, StatusPill, useToast } from "../ui";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
 
 type UsersResponse = { users: AdminUser[]; assignableRoles: string[] };
@@ -31,6 +32,9 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "invited" | "suspended" | "revoked">("all");
+  const [confirming, setConfirming] = useState<{ user: AdminUser; action: "reset" | "revoke" } | null>(null);
+  const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reset, setReset] = useState<{ name: string; password: string } | null>(null);
   const meId = getCurrentUser()?.id;
@@ -56,6 +60,8 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ id: u.id, action, value }),
       });
       if (res.tempPassword) setReset({ name: u.name, password: res.tempPassword });
+      else if (action === "set_status") toast.show(value === "revoked" ? `Access revoked for ${u.name}` : `Access restored for ${u.name}`);
+      else if (action === "set_role") toast.show(`${u.name} is now ${roleLabel(value!)}`);
       setUsers((prev) =>
         prev?.map((x) =>
           x.id !== u.id
@@ -71,11 +77,13 @@ export default function AdminUsersPage() {
       setError(e instanceof Error ? e.message : "Something went wrong");
     }
     setBusyId(null);
+    setConfirming(null);
   }
 
   const q = query.trim().toLowerCase();
   const shown = (users ?? []).filter((u) => {
     if (roleFilter !== "all" && normalizeRole(u.role) !== normalizeRole(roleFilter)) return false;
+    if (statusFilter !== "all" && u.status !== statusFilter) return false;
     return (
       !q ||
       u.name.toLowerCase().includes(q) ||
@@ -84,7 +92,8 @@ export default function AdminUsersPage() {
       (u.accountName ?? "").toLowerCase().includes(q)
     );
   });
-  const pager = usePagination(shown, query + "|" + roleFilter, 25);
+  const pager = usePagination(shown, query + "|" + roleFilter + "|" + statusFilter, 25);
+  const countOf = (s: string) => (users ? users.filter((u) => u.status === s).length : undefined);
 
   return (
     <div>
@@ -99,7 +108,11 @@ export default function AdminUsersPage() {
             <span className="text-[var(--brand-text-muted)]"> · they&apos;ll be asked to change it at next sign-in. It won&apos;t be shown again.</span>
           </span>
           <span className="flex gap-2">
-            <button type="button" className="btn-owner" onClick={() => navigator.clipboard.writeText(reset.password)}>
+            <button
+              type="button"
+              className="btn-owner"
+              onClick={() => navigator.clipboard.writeText(reset.password).then(() => toast.show("Password copied"), () => toast.show("Couldn't copy. Select it and copy instead.", "error"))}
+            >
               Copy
             </button>
             <button type="button" className="btn-owner ghost-owner" onClick={() => setReset(null)}>
@@ -109,7 +122,7 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="relative block w-full max-w-sm">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--brand-text-muted)]" />
           <input
@@ -132,6 +145,20 @@ export default function AdminUsersPage() {
             <option key={r} value={r}>{roleLabel(r)}</option>
           ))}
         </select>
+        <FilterChips
+          label="Filter by status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={(
+            [
+              { value: "all", label: "All", count: users?.length },
+              { value: "active", label: "Active", count: countOf("active") },
+              { value: "invited", label: "Invited", count: countOf("invited") },
+              { value: "suspended", label: "Suspended", count: countOf("suspended") },
+              { value: "revoked", label: "Revoked", count: countOf("revoked") },
+            ] as const
+          ).filter((o) => o.value === "all" || o.value === statusFilter || o.count !== 0)}
+        />
       </div>
 
       <Card className="overflow-x-auto">
@@ -166,9 +193,17 @@ export default function AdminUsersPage() {
                 return (
                   <tr key={u.id}>
                     <td className="px-5 py-3">
-                      <div className="font-semibold">{u.name}</div>
-                      <div className="text-xs text-[var(--brand-text-muted)]">
-                        {u.email}{u.username ? ` · @${u.username}` : ""}
+                      <div className="flex items-center gap-3">
+                        <Avatar name={u.name} size={34} />
+                        <div className="min-w-0">
+                          <div className="font-semibold">
+                            {u.name}
+                            {u.id === meId && <span className="ml-1.5 text-xs font-normal text-[var(--brand-text-muted)]">(you)</span>}
+                          </div>
+                          <div className="text-xs text-[var(--brand-text-muted)]">
+                            {u.email}{u.username ? ` · @${u.username}` : ""}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="px-3 py-3 text-[var(--brand-text-muted)]">{u.accountName ?? "—"}</td>
@@ -196,11 +231,7 @@ export default function AdminUsersPage() {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => {
-                            if (confirm(`Reset ${u.name}'s password? Their current password will stop working.`)) {
-                              patch(u, "reset_password");
-                            }
-                          }}
+                          onClick={() => setConfirming({ user: u, action: "reset" })}
                           className="btn-owner"
                           title="Reset password"
                         >
@@ -216,11 +247,7 @@ export default function AdminUsersPage() {
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => {
-                                if (confirm(`Revoke access for ${u.name}? They won't be able to sign in.`)) {
-                                  patch(u, "set_status", "revoked");
-                                }
-                              }}
+                              onClick={() => setConfirming({ user: u, action: "revoke" })}
                               className="btn-owner text-[var(--danger)]!"
                             >
                               Revoke
@@ -236,6 +263,27 @@ export default function AdminUsersPage() {
         </table>
       </Card>
       <Pagination pager={pager} noun="users" />
+
+      {confirming && (
+        <ConfirmDialog
+          title={confirming.action === "reset" ? `Reset ${confirming.user.name}'s password?` : `Revoke access for ${confirming.user.name}?`}
+          danger={confirming.action === "revoke"}
+          confirmLabel={confirming.action === "reset" ? "Reset password" : "Revoke access"}
+          busy={busyId === confirming.user.id}
+          onClose={() => setConfirming(null)}
+          onConfirm={() =>
+            confirming.action === "reset"
+              ? patch(confirming.user, "reset_password")
+              : patch(confirming.user, "set_status", "revoked")
+          }
+          body={
+            confirming.action === "reset"
+              ? "Their current password stops working. You'll get a one-time temporary password to pass on; they'll choose a new one when they sign in."
+              : "They won't be able to sign in until you restore access. Nothing they created is deleted."
+          }
+        />
+      )}
+      {toast.node}
     </div>
   );
 }

@@ -1,11 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { Building2, ChevronDown, Home, Search, Users } from "lucide-react";
 import { roleLabel } from "@/lib/roles";
 import { ACCOUNT_FEATURES, FEATURE_KEYS, featureAction, type AccountFeature, type FeatureColumn } from "@/lib/account-features";
 import { cn } from "@/lib/utils";
-import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill, Switch } from "../ui";
+import { Avatar } from "@/components/Avatar";
+import {
+  adminCached,
+  adminFetch,
+  Card,
+  ConfirmDialog,
+  ErrorBanner,
+  FeatureToggle,
+  FilterChips,
+  formatDate,
+  PageTitle,
+  StatusPill,
+  useToast,
+} from "../ui";
 
 interface Person {
   id: string;
@@ -16,21 +29,24 @@ interface Person {
   createdAt: string | null;
 }
 
-type FeatureField = FeatureColumn;
-
-interface Account extends Person, Record<FeatureField, boolean> {
+interface Account extends Person, Record<FeatureColumn, boolean> {
   staff: Person[];
   propertyCount: number;
 }
 
-/** One switch column per account feature, in display order. */
-const FEATURE_SWITCHES: { feature: AccountFeature; field: FeatureField; action: string; label: string }[] =
+type StatusFilter = "all" | "active" | "suspended";
+
+/** One switch per account feature, in display order. */
+const FEATURE_SWITCHES: { feature: AccountFeature; field: FeatureColumn; action: string; label: string; short: string }[] =
   FEATURE_KEYS.map((f) => ({
     feature: f,
     field: ACCOUNT_FEATURES[f].column,
     action: featureAction(f),
-    label: ACCOUNT_FEATURES[f].short,
+    label: ACCOUNT_FEATURES[f].label,
+    short: ACCOUNT_FEATURES[f].short,
   }));
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function AdminAccountsPage() {
   // Start from the cached list (this page only renders in the browser).
@@ -39,8 +55,12 @@ export default function AdminAccountsPage() {
   );
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  // "<accountId>:<action>" while that change is saving.
+  const [saving, setSaving] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Account | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     adminFetch<{ accounts: Account[] }>("/api/admin/accounts").then(
@@ -51,153 +71,191 @@ export default function AdminAccountsPage() {
 
   useEffect(load, [load]);
 
-  async function act(account: Account, action: string, value?: boolean) {
-    if (
-      action === "suspend" &&
-      !confirm(`Suspend ${account.name}? They and their ${account.staff.length} staff won't be able to sign in.`)
-    ) {
-      return;
-    }
-    setBusyId(account.id);
+  function patchLocal(id: string, change: Partial<Account>) {
+    setAccounts((prev) => prev?.map((a) => (a.id === id ? { ...a, ...change } : a)) ?? null);
+  }
+
+  async function send(account: Account, action: string, value?: boolean) {
+    const key = `${account.id}:${action}`;
+    setSaving((s) => new Set(s).add(key));
     setError("");
     try {
       await adminFetch("/api/admin/accounts", {
         method: "PATCH",
         body: JSON.stringify({ id: account.id, action, value }),
       });
-      const sw = FEATURE_SWITCHES.find((f) => f.action === action);
-      setAccounts((prev) =>
-        prev?.map((a) =>
-          a.id !== account.id
-            ? a
-            : sw
-            ? { ...a, [sw.field]: !!value }
-            : { ...a, status: action === "suspend" ? "suspended" : "active" }
-        ) ?? null
-      );
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      toast.show(e instanceof Error ? e.message : "Something went wrong", "error");
+      return false;
+    } finally {
+      setSaving((s) => {
+        const next = new Set(s);
+        next.delete(key);
+        return next;
+      });
     }
-    setBusyId(null);
   }
 
+  /** Flip a feature straight away; put it back if the save fails. */
+  async function toggle(account: Account, sw: (typeof FEATURE_SWITCHES)[number]) {
+    const value = !account[sw.field];
+    patchLocal(account.id, { [sw.field]: value } as Partial<Account>);
+    if (await send(account, sw.action, value)) {
+      toast.show(`${sw.label} ${value ? "on" : "off"} for ${account.name}`);
+    } else {
+      patchLocal(account.id, { [sw.field]: !value } as Partial<Account>);
+    }
+  }
+
+  async function setAccountStatus(account: Account, action: "suspend" | "reactivate") {
+    if (await send(account, action)) {
+      patchLocal(account.id, { status: action === "suspend" ? "suspended" : "active" });
+      toast.show(`${account.name} ${action === "suspend" ? "suspended" : "reactivated"}`);
+    }
+    setConfirming(null);
+  }
+
+  const all = accounts ?? [];
+  const suspendedCount = all.filter((a) => a.status === "suspended").length;
   const q = query.trim().toLowerCase();
-  const shown = (accounts ?? []).filter(
-    (a) => !q || a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q)
-  );
+  const shown = all.filter((a) => {
+    if (status === "suspended" && a.status !== "suspended") return false;
+    if (status === "active" && a.status === "suspended") return false;
+    return !q || a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q);
+  });
 
   return (
     <div>
-      <PageTitle title="Accounts" subtitle="Each business account is an owner with their staff and units" />
+      <PageTitle title="Accounts" subtitle="Each business account is an owner with their staff and units. Switch features on per account." />
       <ErrorBanner message={error} />
 
-      <label className="relative mb-4 block max-w-sm">
-        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--brand-text-muted)]" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name or email"
-          aria-label="Search accounts"
-          className="w-full rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[var(--brand-accent)]"
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <label className="relative block w-full md:max-w-sm">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--brand-text-muted)]" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name or email"
+            aria-label="Search accounts"
+            className="w-full rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[var(--brand-accent)]"
+          />
+        </label>
+        <FilterChips
+          label="Filter by status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: "All", count: accounts ? all.length : undefined },
+            { value: "active", label: "Active", count: accounts ? all.length - suspendedCount : undefined },
+            { value: "suspended", label: "Suspended", count: accounts ? suspendedCount : undefined },
+          ]}
         />
-      </label>
+      </div>
 
       <Card className="overflow-hidden">
-        {/* Table layout on wide screens; below xl each account is a card.
-            repeat(6, …) is one column per account feature: change it with FEATURE_KEYS. */}
-        <div className="hidden xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(6,72px)_104px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] xl:grid">
-          <span>Account</span>
-          <span>Staff</span>
-          <span>Units</span>
-          <span>Status</span>
-          {FEATURE_SWITCHES.map((f) => (
-            <span key={f.feature}>{f.label}</span>
-          ))}
-          <span className="text-right">Actions</span>
-        </div>
-
         {!accounts ? (
-          <div className="space-y-2 p-5">
+          <div className="space-y-3 p-5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-12 animate-pulse rounded-xl bg-[var(--bg-2)]" />
+              <div key={i} className="h-20 animate-pulse rounded-xl bg-[var(--bg-2)]" />
             ))}
           </div>
         ) : shown.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[var(--brand-text-muted)]">
-            {q ? "No accounts match your search." : "No accounts yet."}
-          </p>
+          <div className="flex flex-col items-center gap-2 p-10 text-center">
+            <Building2 size={28} className="text-[var(--brand-text-muted)]" />
+            <p className="text-sm text-[var(--brand-text-muted)]">
+              {q || status !== "all" ? "No accounts match. Try another search or filter." : "No business accounts yet."}
+            </p>
+          </div>
         ) : (
           <ul className="divide-y divide-[var(--brand-border)]">
             {shown.map((a) => {
               const open = openId === a.id;
+              const suspended = a.status === "suspended";
+              const onCount = FEATURE_SWITCHES.filter((f) => a[f.field]).length;
+              const statusBusy = saving.has(`${a.id}:suspend`) || saving.has(`${a.id}:reactivate`);
               return (
-                <li key={a.id}>
-                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 sm:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(6,72px)_104px]">
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(open ? null : a.id)}
-                      aria-expanded={open}
-                      className="col-span-2 flex min-w-0 items-center gap-2 text-left sm:col-span-4 xl:col-span-1"
-                    >
-                      <ChevronDown
-                        size={16}
-                        className={cn("shrink-0 text-[var(--brand-text-muted)] transition-transform", open && "rotate-180")}
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{a.name}</span>
-                        <span className="block truncate text-xs text-[var(--brand-text-muted)]">
-                          {a.email} · since {formatDate(a.createdAt)}
-                        </span>
-                      </span>
-                    </button>
-                    <span className="text-sm"><span className="xl:hidden text-[var(--brand-text-muted)]">Staff </span>{a.staff.length}</span>
-                    <span className="text-sm"><span className="xl:hidden text-[var(--brand-text-muted)]">Units </span>{a.propertyCount}</span>
-                    <span className="sm:col-span-2 xl:col-span-1"><StatusPill status={a.status} /></span>
-                    {FEATURE_SWITCHES.map((f) => (
-                      <span key={f.feature} className="flex items-center gap-2">
-                        <span className="text-sm text-[var(--brand-text-muted)] xl:hidden">{f.label}</span>
-                        <Switch
-                          checked={a[f.field]}
-                          disabled={busyId === a.id}
-                          label={`${ACCOUNT_FEATURES[f.feature].label} for ${a.name}`}
-                          onChange={() => act(a, f.action, !a[f.field])}
-                        />
-                      </span>
-                    ))}
-                    <span className="col-span-2 text-right sm:col-span-4 xl:col-span-1">
-                      {a.status === "suspended" ? (
-                        <button
-                          type="button"
-                          disabled={busyId === a.id}
-                          onClick={() => act(a, "reactivate")}
-                          className="btn-owner"
-                        >
+                <li key={a.id} className={cn(suspended && "bg-[var(--danger)]/[0.03]")}>
+                  <div className="grid gap-4 px-5 py-4 xl:grid-cols-[minmax(250px,0.8fr)_minmax(0,1.8fr)_216px] xl:items-center">
+                    {/* Who */}
+                    <div className="flex min-w-0 items-start gap-3">
+                      <Avatar name={a.name} size={40} className={cn(suspended && "opacity-60")} />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold">{a.name}</span>
+                          <StatusPill status={a.status} />
+                        </div>
+                        <p className="break-all text-xs text-[var(--brand-text-muted)]">{a.email}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--brand-text-muted)]">
+                          <span className="inline-flex items-center gap-1"><Users size={13} />{plural(a.staff.length, "staff member")}</span>
+                          <span className="inline-flex items-center gap-1"><Home size={13} />{plural(a.propertyCount, "unit")}</span>
+                          <span>Since {formatDate(a.createdAt)}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Features */}
+                    <div className="min-w-0">
+                      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--brand-text-muted)]">
+                        Features · {onCount} of {FEATURE_SWITCHES.length} on
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {FEATURE_SWITCHES.map((f) => (
+                          <FeatureToggle
+                            key={f.feature}
+                            checked={a[f.field]}
+                            name={f.short}
+                            label={`${f.label} for ${a.name}`}
+                            disabled={saving.has(`${a.id}:${f.action}`)}
+                            onChange={() => toggle(a, f)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(open ? null : a.id)}
+                        aria-expanded={open}
+                        className="btn-owner ghost-owner"
+                      >
+                        {open ? "Hide staff" : "Staff"}
+                        <ChevronDown size={15} className={cn("transition-transform", open && "rotate-180")} />
+                      </button>
+                      {suspended ? (
+                        <button type="button" disabled={statusBusy} onClick={() => setAccountStatus(a, "reactivate")} className="btn-owner">
                           Reactivate
                         </button>
                       ) : (
                         <button
                           type="button"
-                          disabled={busyId === a.id}
-                          onClick={() => act(a, "suspend")}
+                          disabled={statusBusy}
+                          onClick={() => setConfirming(a)}
                           className="btn-owner text-[var(--danger)]!"
                         >
                           Suspend
                         </button>
                       )}
-                    </span>
+                    </div>
                   </div>
 
                   {open && (
-                    <div className="bg-[var(--bg-2)] px-5 py-3 md:pl-12">
+                    <div className="border-t border-[var(--brand-border)] bg-[var(--bg-2)] px-5 py-3 xl:pl-[72px]">
                       {a.staff.length === 0 ? (
-                        <p className="text-sm text-[var(--brand-text-muted)]">No staff on this account.</p>
+                        <p className="text-sm text-[var(--brand-text-muted)]">No staff on this account yet.</p>
                       ) : (
-                        <ul className="space-y-1.5">
+                        <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
                           {a.staff.map((s) => (
-                            <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                              <span className="font-medium">{s.name}</span>
-                              <span className="text-[var(--brand-text-muted)]">{s.email}</span>
-                              <span className="text-xs text-[var(--brand-text-muted)]">{roleLabel(s.role)}</span>
+                            <li key={s.id} className="flex min-w-0 items-center gap-2.5 rounded-xl bg-[var(--brand-surface)] px-3 py-2">
+                              <Avatar name={s.name} size={30} />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium">{s.name}</span>
+                                <span className="block truncate text-xs text-[var(--brand-text-muted)]" title={s.email}>
+                                  {roleLabel(s.role)} · {s.email}
+                                </span>
+                              </span>
                               <StatusPill status={s.status} />
                             </li>
                           ))}
@@ -211,6 +269,25 @@ export default function AdminAccountsPage() {
           </ul>
         )}
       </Card>
+
+      {confirming && (
+        <ConfirmDialog
+          title={`Suspend ${confirming.name}?`}
+          danger
+          confirmLabel="Suspend account"
+          busy={saving.has(`${confirming.id}:suspend`)}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => setAccountStatus(confirming, "suspend")}
+          body={
+            <>
+              {confirming.name}
+              {confirming.staff.length > 0 && ` and their ${plural(confirming.staff.length, "staff member")}`} won&apos;t be able
+              to sign in until you reactivate the account. Their data stays as it is.
+            </>
+          }
+        />
+      )}
+      {toast.node}
     </div>
   );
 }

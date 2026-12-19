@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { History, TriangleAlert } from "lucide-react";
-import { ACCOUNT_FEATURES, FEATURE_KEYS } from "@/lib/account-features";
+import { ArrowRight, History, ToggleRight, TriangleAlert } from "lucide-react";
+import { ACCOUNT_FEATURES, FEATURE_KEYS, type AccountFeature } from "@/lib/account-features";
 import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle } from "./ui";
 
 interface Overview {
@@ -17,6 +17,7 @@ interface Overview {
     autoSync: number;
     unassignedProperties: number;
   };
+  features?: { feature: AccountFeature; on: number }[];
   syncIssues: { id: string; name: string; ownerName: string; lastSyncedAt: string | null }[];
   audit: {
     id: string;
@@ -71,11 +72,14 @@ export default function AdminOverviewPage() {
       <PageTitle title="Overview" subtitle="Everything happening across Integrio" />
       <ErrorBanner message={error} />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => {
           const body = (
-            <Card className="h-full p-4 transition-shadow hover:shadow-[var(--shadow)]">
-              <p className="text-xs font-semibold text-[var(--brand-text-muted)]">{s.label}</p>
+            <Card className={`h-full p-4 ${s.href ? "transition-shadow group-hover:shadow-[var(--shadow)] group-hover:border-[var(--brand-accent)]/50" : ""}`}>
+              <p className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--brand-text-muted)]">
+                {s.label}
+                {s.href && <ArrowRight size={14} className="opacity-0 transition-opacity group-hover:opacity-100" />}
+              </p>
               {s.value === undefined ? (
                 <div className="mt-2 h-8 w-16 animate-pulse rounded-md bg-[var(--bg-2)]" />
               ) : (
@@ -85,7 +89,7 @@ export default function AdminOverviewPage() {
             </Card>
           );
           return s.href ? (
-            <Link key={s.label} href={s.href}>
+            <Link key={s.label} href={s.href} className="group rounded-2xl">
               {body}
             </Link>
           ) : (
@@ -93,6 +97,50 @@ export default function AdminOverviewPage() {
           );
         })}
       </div>
+
+      <Card className="mb-6 p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-bold">
+            <ToggleRight size={18} className="text-[var(--brand-accent)]" />
+            Features in use
+          </h2>
+          <Link href="/admin/accounts" className="text-sm font-semibold text-[var(--brand-accent)] hover:underline">
+            Manage per account
+          </Link>
+        </div>
+        {!data ? (
+          <div className="h-24 animate-pulse rounded-xl bg-[var(--bg-2)]" />
+        ) : !data.features ? (
+          <p className="text-sm text-[var(--brand-text-muted)]">Reload to see feature use.</p>
+        ) : (
+          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data.features.map((f) => {
+              const total = data.counts.accounts;
+              const pct = total ? Math.round((f.on / total) * 100) : 0;
+              return (
+                <li key={f.feature}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                    <span className="font-semibold">{ACCOUNT_FEATURES[f.feature].label}</span>
+                    <span className="tabular-nums text-xs text-[var(--brand-text-muted)]">
+                      {f.on} of {total} account{total === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                  <div
+                    role="meter"
+                    aria-label={`${ACCOUNT_FEATURES[f.feature].label} in use`}
+                    aria-valuemin={0}
+                    aria-valuemax={total}
+                    aria-valuenow={f.on}
+                    className="h-2 overflow-hidden rounded-full bg-[var(--bg-2)]"
+                  >
+                    <div className="h-full rounded-full bg-[var(--brand-accent)] transition-[width]" style={{ width: `${pct}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
