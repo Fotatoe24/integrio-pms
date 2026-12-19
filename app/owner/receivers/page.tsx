@@ -2,24 +2,36 @@
 
 import React, { useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
+import { useConfirm, useToast } from "@/components/feedback";
 import { ReceiverCollections } from "@/components/ReceiverCollections";
 
 export default function OwnerReceiversPage() {
   const { receivers, addReceiver, removeReceiver } = useOwnerData();
   const [newReceiverName, setNewReceiverName] = useState("");
   const [addingReceiver, setAddingReceiver] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   async function handleAddReceiver() {
     if (!newReceiverName.trim()) return;
     setAddingReceiver(true);
     const ok = await addReceiver(newReceiverName);
     if (ok) setNewReceiverName("");
+    else toast("Couldn't add the receiver. Try again.", { tone: "error" });
     setAddingReceiver(false);
   }
 
   async function handleRemoveReceiver(id: string) {
-    if (!confirm("Remove this receiver?")) return;
-    await removeReceiver(id);
+    const name = receivers.find((r) => r.id === id)?.name ?? "this receiver";
+    const ok = await confirm({
+      title: `Remove ${name}?`,
+      body: "Payments already marked as received by them keep their name.",
+      confirmLabel: "Remove receiver",
+      danger: true,
+    });
+    if (!ok) return;
+    const r = await removeReceiver(id);
+    toast(r.ok ? `${name} removed` : r.error || "Couldn't remove.", { tone: r.ok ? "ok" : "error" });
   }
 
   return (

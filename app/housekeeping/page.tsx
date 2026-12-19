@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requireRole, IntegrioUser } from "@/lib/session";
-import { supabase } from "@/lib/supabase";
+import { expenseNotes } from "@/lib/expense-notes-client";
+import { useToast } from "@/components/feedback";
 import { readCache, writeCache } from "@/lib/cache";
 import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
 import { useAccountSettings } from "@/lib/features";
@@ -155,6 +156,8 @@ export default function HousekeepingPage() {
   // Expenses
   const [notes, setNotes] = useState<ExpenseNote[]>([]);
   const [expLoading, setExpLoading] = useState(true);
+  const [expError, setExpError] = useState("");
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("general");
@@ -313,46 +316,52 @@ export default function HousekeepingPage() {
 
   // ── Expense notes ─────────────────────────────────────────────────────
 
-  async function loadExpenses(u: IntegrioUser) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the account comes from the session cookie
+  async function loadExpenses(_u: IntegrioUser) {
     setExpLoading(true);
-    const ownerId = u.owner_id ?? u.id;
-    const { data, error } = await supabase
-      .from("ExpenseNote")
-      .select("*")
-      .eq("owner_id", ownerId)
-      .order("createdAt", { ascending: false });
-    if (!error && data) setNotes(data);
+    const r = await expenseNotes.list();
+    if (r.ok) {
+      setNotes(r.data.notes);
+      setExpError("");
+    } else setExpError(r.error);
     setExpLoading(false);
   }
 
   async function handleAddExpense() {
     if (!content.trim() || !user) return;
     setSubmitting(true);
-    const ownerId = user.owner_id ?? user.id;
-    const { data, error } = await supabase
-      .from("ExpenseNote")
-      .insert({
-        owner_id: ownerId,
-        created_by: user.id,
-        content: content.trim(),
-        category,
-        amount: parseFloat(amount) || 0,
-      })
-      .select()
-      .single();
-    if (!error && data) {
-      setNotes((prev) => [data, ...prev]);
+    const r = await expenseNotes.add({ content: content.trim(), category, amount: parseFloat(amount) || 0 });
+    if (r.ok) {
+      setNotes((prev) => [r.data.note, ...prev]);
       setContent("");
       setCategory("general");
       setAmount("");
-    }
+      toast("Note saved");
+    } else toast(r.error, { tone: "error" });
     setSubmitting(false);
   }
 
+  // Deletes at once, with Undo (puts the note back) for a few seconds.
   async function handleDeleteExpense(id: string) {
-    if (!confirm("Delete this note?")) return;
-    const { error } = await supabase.from("ExpenseNote").delete().eq("id", id);
-    if (!error) setNotes((prev) => prev.filter((n) => n.id !== id));
+    const note = notes.find((n) => n.id === id);
+    if (!note) return;
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+    const r = await expenseNotes.remove(id);
+    if (!r.ok) {
+      setNotes((prev) => [note, ...prev]);
+      toast(r.error, { tone: "error" });
+      return;
+    }
+    toast("Note deleted", {
+      action: {
+        label: "Undo",
+        run: async () => {
+          const back = await expenseNotes.add({ content: note.content, category: note.category, amount: Number(note.amount) || 0 });
+          if (back.ok) setNotes((prev) => [back.data.note, ...prev]);
+          else toast(back.error, { tone: "error" });
+        },
+      },
+    });
   }
 
   const propertyName = (propertyId: string) =>
@@ -1072,6 +1081,16 @@ export default function HousekeepingPage() {
                 </div>
 
                 {/* Notes feed */}
+                {expError && !expLoading && (
+                  <div role="alert" style={{ ...cardStyle, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", color: "var(--danger)", fontSize: 14 }}>
+                    <span>Couldn&apos;t load notes: {expError}</span>
+                    {user && (
+                      <button type="button" className="btn-owner" onClick={() => loadExpenses(user)}>
+                        Retry
+                      </button>
+                    )}
+                  </div>
+                )}
                 {expLoading ? (
                   <SkeletonList rows={3} label="Loading notes" />
                 ) : notes.length === 0 ? (

@@ -2,6 +2,7 @@
 // Banquets: events at the account's venues, their payments and balances.
 // Owners also manage venues here. The server enforces the double-booking
 // rule; this page shows its errors and warnings.
+import { useConfirm } from "@/components/feedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, MapPin, PartyPopper, Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -120,6 +121,7 @@ type EventDraft = {
 /* ── Page ──────────────────────────────────────────────────────── */
 
 export default function BanquetsPage() {
+  const ask = useConfirm();
   const { banquetEnabled } = useAccountSettings();
   const user = useCurrentUser();
   const isOwner = isOwnerRole(user?.role);
@@ -252,7 +254,7 @@ export default function BanquetsPage() {
   }
 
   async function deleteEvent(e: BanquetEvent) {
-    if (!confirm(`Delete ${e.client_name}'s event and its ${e.payments.length} payment(s)? This can't be undone.`)) return;
+    if (!(await ask({ title: `Delete ${e.client_name}'s event?`, body: `It has ${e.payments.length} payment(s) recorded. This can't be undone.`, confirmLabel: `Delete ${e.client_name}'s event`, danger: true }))) return;
     setSaving(true);
     try {
       await apiJson(`/api/banquets?id=${encodeURIComponent(e.id)}`, { method: "DELETE" });
@@ -667,6 +669,7 @@ function EventDetail({
   onChanged: () => void;
   onError: (m: string) => void;
 }) {
+  const ask = useConfirm();
   const [pay, setPay] = useState({ kind: "PAYMENT", amount: "", method: "CASH", receiverId: "", paidOn: today, notes: "" });
   const [saving, setSaving] = useState(false);
   const st = statusOf(e.status);
@@ -686,7 +689,7 @@ function EventDetail({
   }
 
   async function removePayment(p: Payment) {
-    if (!confirm(`Delete this ${p.kind.toLowerCase()} of ${formatPeso(p.amount)}?`)) return;
+    if (!(await ask({ title: `Delete this ${p.kind.toLowerCase()}?`, body: `${formatPeso(p.amount)} will come off the event's payments.`, confirmLabel: `Delete ${formatPeso(p.amount)} ${p.kind.toLowerCase()}`, danger: true }))) return;
     setSaving(true);
     try {
       await apiJson(`/api/banquets/payments?id=${encodeURIComponent(p.id)}`, { method: "DELETE" });
@@ -713,7 +716,7 @@ function EventDetail({
             </Btn>
           )}
           {e.status !== "CANCELLED" && e.status !== "COMPLETED" && (
-            <Btn variant="danger" disabled={busy} onClick={() => confirm(`Cancel ${e.client_name}'s event?`) && onStatus("CANCELLED")}>
+            <Btn variant="danger" disabled={busy} onClick={async () => (await ask({ title: `Cancel ${e.client_name}'s event?`, body: "The venue frees up for that date. Payments stay on record.", confirmLabel: "Cancel event", cancelLabel: "Keep event", danger: true })) && onStatus("CANCELLED")}>
               Cancel event
             </Btn>
           )}
@@ -909,6 +912,7 @@ function VenuesPanel({
   onChanged: () => void;
   onError: (m: string) => void;
 }) {
+  const ask = useConfirm();
   const [draft, setDraft] = useState<VenueDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -941,7 +945,7 @@ function VenuesPanel({
   }
 
   async function remove(v: Venue) {
-    if (!confirm(`Delete ${v.name}?`)) return;
+    if (!(await ask({ title: `Delete ${v.name}?`, confirmLabel: `Delete ${v.name}`, danger: true }))) return;
     setBusy(v.id);
     onError("");
     try {

@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
-import { hashPassword, verifyPassword, verifyToken, createToken } from '@/lib/auth'
+import { hashPassword, verifyPassword, createToken } from '@/lib/auth'
+import { getSession } from '@/lib/server-session'
 import { passwordProblem } from '@/lib/password'
 
 export async function POST(req: NextRequest) {
   try {
-    const token = req.cookies.get('auth-token')?.value
-    if (!token) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
-    const payload = await verifyToken(token)
+    // Checked against the database: revoked or suspended users are refused.
+    const payload = await getSession(req)
     if (!payload) {
-      return NextResponse.json({ error: 'Session expired' }, { status: 401 })
+      return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
     }
 
     const { currentPassword, newPassword } = await req.json()

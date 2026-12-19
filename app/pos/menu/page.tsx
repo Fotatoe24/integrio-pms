@@ -2,6 +2,7 @@
 // Restaurant POS menu (owners only): items by category, price and
 // availability. Orders keep their own copy of names and prices, so edits
 // and deletes here never change past orders.
+import { useConfirm } from "@/components/feedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpenText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ interface MenuItem {
 type Draft = { id?: string; name: string; category: string; price: string };
 
 export default function PosMenuPage() {
+  const ask = useConfirm();
   const { posEnabled } = useAccountSettings();
   const [items, setItems] = useState<MenuItem[] | null>(null);
   const [error, setError] = useState("");
@@ -112,7 +114,7 @@ export default function PosMenuPage() {
   }
 
   async function remove(item: MenuItem) {
-    if (!confirm(`Delete ${item.name} from the menu? Past orders keep it.`)) return;
+    if (!(await ask({ title: `Delete ${item.name} from the menu?`, body: "Past orders keep it.", confirmLabel: `Delete ${item.name}`, danger: true }))) return;
     setBusyId(item.id);
     setError("");
     try {

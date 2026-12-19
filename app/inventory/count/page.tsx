@@ -1,6 +1,7 @@
 "use client";
 // Stock counts. Whoever counts doesn't see what the system expects (a blind
 // count); the owner then reviews the differences and applies or discards.
+import { useConfirm } from "@/components/feedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, ClipboardList, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -266,6 +267,7 @@ function StartDialog({ list, onClose, onStarted }: { list: CountList; onClose: (
 }
 
 function CountSheet({ id, onBack, onClosed }: { id: string; onBack: () => void; onClosed: (m: string) => void }) {
+  const ask = useConfirm();
   const [detail, setDetail] = useState<CountDetail | null>(null);
   const [counted, setCounted] = useState<Map<string, number | null>>(new Map());
   const [dirty, setDirty] = useState(false);
@@ -355,7 +357,7 @@ function CountSheet({ id, onBack, onClosed }: { id: string; onBack: () => void; 
   }
 
   async function act(action: "submit" | "apply" | "discard") {
-    if (action === "discard" && !confirm("Discard this count? Stock stays as it is.")) return;
+    if (action === "discard" && !(await ask({ title: "Discard this count?", body: "Stock stays as it is. The counted numbers are thrown away.", confirmLabel: "Discard count", cancelLabel: "Keep counting", danger: true }))) return;
     if (canEdit && dirty && !(await save(true))) return;
     setBusy(action);
     try {

@@ -3,6 +3,9 @@ import { supabaseAdmin } from "@/lib/supabase-server";
 import { transporter } from "@/lib/mailer";
 import { escapeHtml } from "@/lib/html";
 import { appUrl, newResetToken } from "@/lib/reset-token";
+import { clientIp, overLimit, recordAttempt } from "@/lib/rate-limit";
+
+const HOUR = 3_600_000;
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +14,15 @@ export async function POST(req: NextRequest) {
     const { email: raw } = await req.json().catch(() => ({}));
     const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
     if (!email) return NextResponse.json({ error: "Email required." }, { status: 400 });
+
+    // Limit per address and per IP. Over the limit, answer as usual but send
+    // nothing, so the form can't be used to flood an inbox or probe accounts.
+    const ipKey = `forgot:ip:${clientIp(req)}`;
+    const idKey = `forgot:id:${email}`;
+    if (await overLimit([{ key: ipKey, max: 20, windowMs: HOUR }, { key: idKey, max: 5, windowMs: HOUR }])) {
+      return NextResponse.json({ ok: true });
+    }
+    await recordAttempt(ipKey, idKey);
 
     // Older rows may hold mixed-case emails.
     const pattern = email.replace(/[\\%_]/g, (c: string) => `\\${c}`);

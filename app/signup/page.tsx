@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { AUTH_CSS } from "@/components/auth-styles";
 
 export default function SignupPage() {
@@ -21,34 +20,23 @@ export default function SignupPage() {
     e.preventDefault();
     setStatus("loading");
 
-    // Step 1: Sign up with Supabase Auth (sends verification email)
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name },
-        emailRedirectTo: `${window.location.origin}/verify`,
-      },
-    });
-
-    if (authError) {
-      setStatus("error");
-      setMessage(authError.message);
-      return;
-    }
-
-    // Step 2: Insert into our User table
-    if (authData.user) {
-      const bcrypt = await import("bcryptjs");
-      const hashed = await bcrypt.hash(password, 12);
-
-      await supabase.from("User").insert({
-        id: authData.user.id,
-        email: email.toLowerCase(),
-        password: hashed,
-        name,
-        role: "owner",
+    // The server creates the account (and sends the verification email).
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
       });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatus("error");
+        setMessage(json.error || "Could not create your account.");
+        return;
+      }
+    } catch {
+      setStatus("error");
+      setMessage("Couldn't reach the server. Check your connection and try again.");
+      return;
     }
 
     setStatus("success");

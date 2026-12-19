@@ -3,7 +3,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requireRole, logout, IntegrioUser } from "@/lib/session";
-import { supabase } from "@/lib/supabase";
 import { readCache, writeCache } from "@/lib/cache";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { Employee, ExpenseNote, Payment, Receiver, Booking, Property, RedFlag } from "./types";
@@ -11,6 +10,8 @@ import type { Employee, ExpenseNote, Payment, Receiver, Booking, Property, RedFl
 interface OwnerDataContextValue {
   user: IntegrioUser | null;
   loading: boolean;
+  /** Set when the last load failed; the page offers Retry. */
+  loadError: string;
   theme: "light" | "dark";
   toggleTheme: () => void;
   logout: () => void;
@@ -29,7 +30,7 @@ interface OwnerDataContextValue {
   reloadAll: () => Promise<void>;
 
   addReceiver: (name: string) => Promise<boolean>;
-  removeReceiver: (id: string) => Promise<void>;
+  removeReceiver: (id: string) => Promise<SendResult>;
 
   inviteEmployee: (input: {
     name: string;
@@ -37,9 +38,9 @@ interface OwnerDataContextValue {
     role: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   resendInvite: (emp: Employee) => Promise<{ ok: boolean; error?: string }>;
-  revokeEmployee: (emp: Employee) => Promise<void>;
-  reactivateEmployee: (emp: Employee) => Promise<void>;
-  removeEmployee: (emp: Employee) => Promise<void>;
+  revokeEmployee: (emp: Employee) => Promise<SendResult>;
+  reactivateEmployee: (emp: Employee) => Promise<SendResult>;
+  removeEmployee: (emp: Employee) => Promise<SendResult>;
 }
 
 interface OwnerSnapshot {
@@ -51,6 +52,27 @@ interface OwnerSnapshot {
   receivers: Receiver[];
 }
 const OWNER_CACHE_KEY = "owner:snapshot";
+
+export interface SendResult<T = unknown> {
+  ok: boolean;
+  error?: string;
+  data?: T;
+}
+
+/** JSON request to an owner API route; never throws. */
+async function send<T = unknown>(url: string, method: string, body?: unknown): Promise<SendResult<T>> {
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true, data: json as T } : { ok: false, error: json.error || "Something went wrong." };
+  } catch {
+    return { ok: false, error: "Couldn't reach the server. Check your connection." };
+  }
+}
 
 const OwnerDataContext = createContext<OwnerDataContextValue | null>(null);
 
@@ -75,6 +97,7 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
 
   const [flags, setFlags] = useState<RedFlag[]>([]);
   const [flagsLoading, setFlagsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const applySnapshot = useCallback((snap: OwnerSnapshot) => {
     setProperties(snap.properties);
@@ -85,62 +108,32 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
     setReceivers(snap.receivers);
   }, []);
 
-  const loadAll = useCallback(async (u: IntegrioUser) => {
-    const ownerId = u.id;
-
+  const loadAll = useCallback(async (_u: IntegrioUser) => {
     // Paint the last copy at once; only show the skeleton on a cold load.
     const cached = readCache<OwnerSnapshot>(OWNER_CACHE_KEY);
     if (cached) {
       applySnapshot(cached);
       setLoading(false);
     }
-
-    // Staff, expenses and receivers don't depend on properties: load them
-    // alongside the property -> booking -> payment chain.
-    const chain = (async () => {
-      const { data: props } = await supabase.from("Property").select("id, name").eq("owner_id", ownerId);
-      const propertyIds = (props ?? []).map((p) => p.id);
-      const { data: book } =
-        propertyIds.length > 0
-          ? await supabase
-              .from("Booking")
-              .select("*, Property(name), Payment(id, type, amount, status, paidAt)")
-              .in("propertyId", propertyIds)
-              .order("checkIn", { ascending: false })
-          : { data: [] };
-      const bookingIds = (book ?? []).map((bk) => bk.id);
-      const { data: pay } =
-        bookingIds.length > 0
-          ? await supabase
-              .from("Payment")
-              .select("*, Booking(guestName, Property(name))")
-              .in("bookingId", bookingIds)
-              .order("createdAt", { ascending: false })
-          : { data: [] };
-      return { props, book, pay };
-    })();
-
-    const [{ props, book, pay }, { data: emp }, { data: exp }, { data: rec }] = await Promise.all([
-      chain,
-      supabase
-        .from("User")
-        .select("id, name, email, role, status, createdAt, invited_at")
-        .eq("owner_id", ownerId)
-        .order("createdAt", { ascending: false }),
-      supabase.from("ExpenseNote").select("*").eq("owner_id", ownerId).order("createdAt", { ascending: false }),
-      supabase.from("Receiver").select("*").eq("owner_id", ownerId).order("createdAt", { ascending: true }),
-    ]);
-
-    const snap: OwnerSnapshot = {
-      properties: props ?? cached?.properties ?? [],
-      bookings: book ?? cached?.bookings ?? [],
-      payments: pay ?? cached?.payments ?? [],
-      employees: emp ?? cached?.employees ?? [],
-      expenseNotes: exp ?? cached?.expenseNotes ?? [],
-      receivers: rec ?? cached?.receivers ?? [],
-    };
-    applySnapshot(snap);
-    writeCache(OWNER_CACHE_KEY, snap);
+    // One server call, scoped to the signed-in account.
+    try {
+      const res = await fetch("/api/owner/data", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not load your dashboard");
+      const snap: OwnerSnapshot = {
+        properties: json.properties ?? [],
+        bookings: json.bookings ?? [],
+        payments: json.payments ?? [],
+        employees: json.employees ?? [],
+        expenseNotes: json.expenseNotes ?? [],
+        receivers: json.receivers ?? [],
+      };
+      applySnapshot(snap);
+      writeCache(OWNER_CACHE_KEY, snap);
+      setLoadError("");
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "Could not load your dashboard");
+    }
     setLoading(false);
   }, [applySnapshot]);
 
@@ -173,21 +166,18 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
 
   async function addReceiver(name: string) {
     if (!name.trim() || !user) return false;
-    const { data, error } = await supabase
-      .from("Receiver")
-      .insert({ owner_id: user.id, name: name.trim() })
-      .select()
-      .single();
-    if (!error && data) {
-      setReceivers((prev) => [...prev, data]);
+    const r = await send<{ receiver: Receiver }>("/api/owner/receivers", "POST", { name: name.trim() });
+    if (r.ok && r.data?.receiver) {
+      setReceivers((prev) => [...prev, r.data!.receiver]);
       return true;
     }
     return false;
   }
 
   async function removeReceiver(id: string) {
-    const { error } = await supabase.from("Receiver").delete().eq("id", id);
-    if (!error) setReceivers((prev) => prev.filter((r) => r.id !== id));
+    const r = await send(`/api/owner/receivers?id=${encodeURIComponent(id)}`, "DELETE");
+    if (r.ok) setReceivers((prev) => prev.filter((x) => x.id !== id));
+    return r;
   }
 
   async function inviteEmployee(input: { name: string; email: string; role: string }) {
@@ -229,23 +219,27 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function revokeEmployee(emp: Employee) {
-    const { error } = await supabase.from("User").update({ status: "revoked" }).eq("id", emp.id);
-    if (!error) setEmployees((prev) => prev.map((e) => (e.id === emp.id ? { ...e, status: "revoked" } : e)));
+    const r = await send("/api/owner/employees", "PATCH", { id: emp.id, action: "revoke" });
+    if (r.ok) setEmployees((prev) => prev.map((e) => (e.id === emp.id ? { ...e, status: "revoked" } : e)));
+    return r;
   }
 
   async function reactivateEmployee(emp: Employee) {
-    const { error } = await supabase.from("User").update({ status: "active" }).eq("id", emp.id);
-    if (!error) setEmployees((prev) => prev.map((e) => (e.id === emp.id ? { ...e, status: "active" } : e)));
+    const r = await send("/api/owner/employees", "PATCH", { id: emp.id, action: "reactivate" });
+    if (r.ok) setEmployees((prev) => prev.map((e) => (e.id === emp.id ? { ...e, status: "active" } : e)));
+    return r;
   }
 
   async function removeEmployee(emp: Employee) {
-    const { error } = await supabase.from("User").delete().eq("id", emp.id);
-    if (!error) setEmployees((prev) => prev.filter((e) => e.id !== emp.id));
+    const r = await send(`/api/owner/employees?id=${encodeURIComponent(emp.id)}`, "DELETE");
+    if (r.ok) setEmployees((prev) => prev.filter((e) => e.id !== emp.id));
+    return r;
   }
 
   const value: OwnerDataContextValue = {
     user,
     loading,
+    loadError,
     theme,
     toggleTheme,
     logout,

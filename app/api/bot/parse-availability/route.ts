@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { botAuthError } from "@/lib/bot-auth";
 import { extractDateFromText } from "@/lib/dateExtraction";
 import * as chrono from "chrono-node";
 
@@ -149,10 +150,8 @@ function combineDayStatuses(perDate: DayStatus[]): {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("x-bot-service-key");
-    if (authHeader !== process.env.BOT_SERVICE_KEY) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const denied = botAuthError(req);
+    if (denied) return denied;
 
     const body = await req.json();
     const rawText: string | undefined = body?.raw_text;

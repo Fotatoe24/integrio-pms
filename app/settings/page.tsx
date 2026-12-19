@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getCurrentUser, IntegrioUser } from "@/lib/session";
-import { supabase } from "@/lib/supabase";
+import { useToast } from "@/components/feedback";
 import { isOwnerRole } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
 import { dashboardGet } from "@/lib/account-data";
@@ -24,6 +24,7 @@ export default function SettingsPage() {
   const [icalProperties, setIcalProperties] = useState<IcalProperty[]>([]);
   const [icalLoading, setIcalLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const toast = useToast();
   const { settings: account, icalEnabled, setIcalEnabled } = useAccountSettings();
   const [savingIcal, setSavingIcal] = useState(false);
   const [icalError, setIcalError] = useState("");
@@ -75,12 +76,15 @@ export default function SettingsPage() {
       )
     );
 
-    const { error } = await supabase
-      .from("Property")
-      .update({ autoSyncEnabled: !current })
-      .eq("id", propertyId);
+    const res = await fetch("/api/properties", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: propertyId, autoSyncEnabled: !current }),
+    }).catch(() => null);
 
-    if (error) {
+    if (!res?.ok) {
+      const json = await res?.json().catch(() => ({}));
+      toast(json?.error || "Couldn't change auto-sync. Try again.", { tone: "error" });
       // revert on failure
       setIcalProperties((prev) =>
         prev.map((p) =>

@@ -2,9 +2,8 @@
 // Small presentational pieces shared by the admin pages.
 import { cn } from "@/lib/utils";
 import { readCache, writeCache } from "@/lib/cache";
-import { useCallback, useEffect, useState } from "react";
-import { Check, TriangleAlert } from "lucide-react";
-import { Btn, Modal } from "@/components/addon-ui";
+import { useCallback } from "react";
+import { useToast as useSharedToast } from "@/components/feedback";
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
@@ -204,67 +203,11 @@ export function FilterChips<T extends string>({
   );
 }
 
-/** A short confirmation that fades after a few seconds. */
+/** The app-wide toast, in the shape the admin pages use. */
 export function useToast() {
-  const [msg, setMsg] = useState<{ text: string; tone: "ok" | "error"; key: number } | null>(null);
-  useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(() => setMsg(null), 3200);
-    return () => clearTimeout(t);
-  }, [msg]);
-  const show = useCallback((text: string, tone: "ok" | "error" = "ok") => setMsg({ text, tone, key: Date.now() }), []);
-  const node = (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-[110] flex justify-center px-4">
-      {msg && (
-        <div
-          key={msg.key}
-          role="status"
-          className={cn(
-            "pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow)]",
-            msg.tone === "ok" ? "bg-[var(--navy)]" : "bg-[var(--danger)]"
-          )}
-        >
-          {msg.tone === "ok" ? <Check size={16} /> : <TriangleAlert size={16} />}
-          {msg.text}
-        </div>
-      )}
-    </div>
-  );
-  return { show, node };
+  const toast = useSharedToast();
+  const show = useCallback((text: string, tone: "ok" | "error" = "ok") => toast(text, { tone }), [toast]);
+  return { show, node: null };
 }
 
-/** In-app replacement for window.confirm. */
-export function ConfirmDialog({
-  title,
-  body,
-  confirmLabel,
-  danger,
-  busy,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  body: React.ReactNode;
-  confirmLabel: string;
-  danger?: boolean;
-  busy?: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      footer={
-        <>
-          <Btn onClick={onClose}>Cancel</Btn>
-          <Btn variant={danger ? "danger" : "primary"} disabled={busy} onClick={onConfirm}>
-            {confirmLabel}
-          </Btn>
-        </>
-      }
-    >
-      <div className="text-sm leading-relaxed text-[var(--brand-text-muted)]">{body}</div>
-    </Modal>
-  );
-}
+export { ConfirmDialog } from "@/components/feedback";

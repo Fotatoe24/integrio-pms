@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useConfirm, useToast } from "@/components/feedback";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
@@ -53,6 +53,8 @@ export default function FinancialsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [saving, setSaving] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     bookingId: "",
@@ -127,24 +129,13 @@ export default function FinancialsPage() {
       notes: form.notes || null,
     };
 
-    if (editingId) {
-      const { error } = await supabase
-        .from("Payment")
-        .update(payload)
-        .eq("id", editingId);
-      if (error) {
-        setError(error.message);
-        setSaving(false);
-        return;
-      }
-    } else {
-      const { error } = await supabase.from("Payment").insert(payload);
-      if (error) {
-        setError(error.message);
-        setSaving(false);
-        return;
-      }
+    const r = await sendPayment(editingId ? "PATCH" : "POST", editingId ? { ...payload, id: editingId } : payload);
+    if (!r.ok) {
+      setError(r.error);
+      setSaving(false);
+      return;
     }
+    toast(editingId ? "Payment updated" : "Payment added");
 
     setSaving(false);
     setShowForm(false);
@@ -152,20 +143,42 @@ export default function FinancialsPage() {
   }
 
   async function markPaid(id: string) {
-    await supabase
-      .from("Payment")
-      .update({
-        status: "PAID",
-        paidAt: new Date().toISOString(),
-      })
-      .eq("id", id);
+    const r = await sendPayment("PATCH", { id, markPaid: true });
+    if (r.ok) toast("Marked as paid");
+    else toast(r.error, { tone: "error" });
     loadData();
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this payment record?")) return;
-    await supabase.from("Payment").delete().eq("id", id);
+    const p = payments.find((x) => x.id === id);
+    const who = p?.Booking?.guestName ? `${p.Booking.guestName}'s ` : "";
+    const ok = await confirm({
+      title: `Delete ${who}payment?`,
+      body: p ? `${p.type} · ₱${Number(p.amount).toLocaleString("en-PH")}. This can't be undone.` : "This can't be undone.",
+      confirmLabel: "Delete payment",
+      danger: true,
+    });
+    if (!ok) return;
+    const r = await sendPayment("DELETE", undefined, id);
+    if (r.ok) toast("Payment deleted");
+    else toast(r.error, { tone: "error" });
     loadData();
+  }
+
+  /** Payment writes go through the server, which checks the booking is ours. */
+  async function sendPayment(method: string, body?: unknown, id?: string): Promise<{ ok: true } | { ok: false; error: string }> {
+    try {
+      const res = await fetch(id ? `/api/payments?id=${encodeURIComponent(id)}` : "/api/payments", {
+        method,
+        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (res.ok) return { ok: true };
+      const json = await res.json().catch(() => ({}));
+      return { ok: false, error: json.error || "Something went wrong." };
+    } catch {
+      return { ok: false, error: "Couldn't reach the server. Check your connection." };
+    }
   }
 
   const filtered =

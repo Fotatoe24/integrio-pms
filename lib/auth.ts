@@ -7,9 +7,22 @@ import type { Role } from "@/lib/roles";
 export type { Role } from "@/lib/roles";
 export { ROUTE_ROLES } from "@/lib/roles";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "integrio-dev-secret"
-);
+// In production a missing JWT_SECRET is an error, never a fallback: with the
+// public dev secret anyone could sign their own tokens. Checked on first use
+// (not at import) so `next build` doesn't need the secret.
+let secret: Uint8Array | null = null;
+function jwtSecret(): Uint8Array {
+  if (secret) return secret;
+  const value = process.env.JWT_SECRET;
+  if (!value) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET is not set. Refusing to sign or verify sessions.");
+    }
+    console.warn("JWT_SECRET is not set; using the development secret.");
+  }
+  secret = new TextEncoder().encode(value || "integrio-dev-secret");
+  return secret;
+}
 
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, 12);
@@ -34,12 +47,12 @@ export async function createToken(payload: TokenPayload) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(JWT_SECRET);
+    .sign(jwtSecret());
 }
 
 export async function verifyToken(token: string): Promise<TokenPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, jwtSecret());
     return payload as unknown as TokenPayload;
   } catch {
     return null;

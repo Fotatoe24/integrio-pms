@@ -6,10 +6,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin as supabase } from "@/lib/supabase-server";
+import { botAuthError, botOwnerId } from "@/lib/bot-auth";
 
-// Shared secret ManyChat sends in a header. Set this in ManyChat's
-// External Request config under "Headers".
-const BOT_SERVICE_KEY = process.env.BOT_SERVICE_KEY!;
+// ManyChat sends "Authorization: Bearer <BOT_SERVICE_KEY>" (see lib/bot-auth.ts).
 
 // Must match the exact keys used in RATES on the bookings page —
 // ManyChat needs to send one of these three strings exactly.
@@ -434,10 +433,8 @@ const CATEGORY_TO_FIXED_STAY_TYPE: Record<StaySlotCategory, FixedStayType> = {
 export async function POST(req: NextRequest) {
   try {
     // 1. Verify the request actually came from ManyChat
-    const key = req.headers.get("x-bot-service-key");
-    if (key !== BOT_SERVICE_KEY) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const denied = botAuthError(req);
+    if (denied) return denied;
 
     // 2. Parse what ManyChat sent (mapped from the guest's chat inputs).
     //    A missing/empty/malformed body throws here — caught below instead
@@ -458,7 +455,7 @@ export async function POST(req: NextRequest) {
       checkInDateTime,
       checkOutDateTime,
       stayType,
-      ownerId,
+      ownerId: bodyOwnerId,
     } = body as {
       checkInDate?: string; // "2026-07-10" — required for the 3 fixed stay types
       checkOutDate?: string;
@@ -467,6 +464,11 @@ export async function POST(req: NextRequest) {
       stayType: StayType; // one of the 3 fixed RATES keys, or "Custom"
       ownerId: string; // scopes to the right owner's properties
     };
+
+    // The account comes from BOT_OWNER_ID; a body ownerId must match it.
+    const owner = botOwnerId(bodyOwnerId);
+    if (owner.error) return owner.error;
+    const ownerId = owner.ownerId;
 
     if (!stayType || !ownerId) {
       return NextResponse.json(

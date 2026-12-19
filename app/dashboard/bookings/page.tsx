@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useConfirm, useToast } from "@/components/feedback";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
@@ -107,6 +107,8 @@ export default function BookingsPage() {
   const [filterPlatform, setFilterPlatform] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [saving, setSaving] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
   const [error, setError] = useState("");
   const [expandedPayments, setExpandedPayments] = useState<string | null>(null);
   const [conflictWarning, setConflictWarning] = useState("");
@@ -150,26 +152,19 @@ export default function BookingsPage() {
     loadData();
   }, []);
 
+  // Pick up bookings made elsewhere (other staff, the bot, Airbnb sync):
+  // refresh when the tab comes back into view, and every minute while open.
   useEffect(() => {
-    const channel = supabase
-      .channel("booking-realtime")
-      .on(
-        "postgres_changes",
-        {
-          event: "*", // INSERT, UPDATE, DELETE
-          schema: "public",
-          table: "Booking",
-        },
-        () => {
-          // simplest solution
-          loadData();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    const refresh = () => {
+      if (document.visibilityState === "visible") loadData();
     };
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function loadData() {
@@ -542,100 +537,32 @@ export default function BookingsPage() {
       notes: form.notes || null,
     };
 
-    let bookingId = editingId;
+    // The server checks the unit is ours, re-checks clashes and saves the
+    // payments in one go.
+    const payments = [
+      { type: "DOWNPAYMENT", amount: form.dpAmount, paidAt: form.dpDate, method: form.dpMethod, receivedBy: form.dpReceivedBy },
+      { type: "FULL", amount: form.fpAmount, paidAt: form.fpDate, method: form.fpMethod, receivedBy: form.fpReceivedBy },
+      { type: "ADDITIONAL", amount: form.apAmount, paidAt: form.apDate, method: form.apMethod, receivedBy: form.apReceivedBy },
+    ].filter((p) => Number(p.amount) > 0);
 
-    if (editingId) {
-      const { error } = await supabase
-        .from("Booking")
-        .update(bookingPayload)
-        .eq("id", editingId);
-      if (error) {
-        const msg = error.message.includes("Booking conflict")
-          ? "This unit was just booked for these dates by someone else. Please refresh and try again."
-          : error.message;
-        setError(msg);
-        setSaving(false);
-        return;
-      }
-    } else {
-      const { data, error } = await supabase
-        .from("Booking")
-        .insert(bookingPayload)
-        .select()
-        .single();
-      if (error || !data) {
-        setError(error?.message || "Failed to create booking");
-        setSaving(false);
-        return;
-      }
-      bookingId = data.id;
-    }
-
-    const paymentsToSave = [
-      {
-        type: "DOWNPAYMENT",
-        amount: form.dpAmount,
-        date: form.dpDate,
-        method: form.dpMethod,
-        receivedBy: form.dpReceivedBy,
-      },
-      {
-        type: "FULL",
-        amount: form.fpAmount,
-        date: form.fpDate,
-        method: form.fpMethod,
-        receivedBy: form.fpReceivedBy,
-      },
-      {
-        type: "ADDITIONAL",
-        amount: form.apAmount,
-        date: form.apDate,
-        method: form.apMethod,
-        receivedBy: form.apReceivedBy,
-      },
-    ];
-
-    for (const p of paymentsToSave) {
-      if (p.amount <= 0) continue;
-
-      const { data: existing } = await supabase
-        .from("Payment")
-        .select("id")
-        .eq("bookingId", bookingId!)
-        .eq("type", p.type)
-        .single();
-
-      const payloadP = {
-        bookingId: bookingId!,
-        type: p.type,
-        amount: p.amount,
-        status: "PAID",
-        paidAt: p.date
-          ? new Date(p.date).toISOString()
-          : new Date().toISOString(),
-        method: p.method,
-        receivedBy: p.receivedBy,
-      };
-
-      if (existing) {
-        await supabase.from("Payment").update(payloadP).eq("id", existing.id);
-      } else {
-        await supabase.from("Payment").insert(payloadP);
-      }
-    }
-
-    if (nightCleaning && bookingId) {
-      const user = getCurrentUser();
-      const ownerId = user?.owner_id ?? user?.id;
-      await supabase.from("ExpenseNote").insert({
-        owner_id: ownerId,
-        created_by: user?.id,
-        content: `Night cleaning — ${
-          bookings.find((b) => b.id === bookingId)?.guestName || form.guestName
-        } (${form.checkIn})`,
-        category: "cleaning",
-        amount: 300,
+    try {
+      const res = await fetch("/api/bookings", {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editingId ?? undefined, booking: bookingPayload, payments, nightCleaning }),
       });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Couldn't save the booking.");
+        setSaving(false);
+        return;
+      }
+      if (json.warning) toast(json.warning, { tone: "error" });
+      else toast(editingId ? `Saved ${form.guestName}'s booking` : `Booked ${form.guestName}`);
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+      setSaving(false);
+      return;
     }
 
     setSaving(false);
@@ -644,12 +571,24 @@ export default function BookingsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this booking?")) return;
-    const { error } = await supabase.from("Booking").delete().eq("id", id);
-    if (error) {
-      alert("Delete failed: " + error.message);
+    const b = bookings.find((x) => x.id === id);
+    const paid = (b?.Payment ?? []).some((p) => p.status === "PAID");
+    const ok = await confirm({
+      title: b ? `Delete ${b.guestName}'s booking?` : "Delete this booking?",
+      body: paid
+        ? "It has payments recorded against it. Deleting can't be undone; to keep the history, set it to Cancelled instead."
+        : "This can't be undone. To keep a record, set it to Cancelled instead.",
+      confirmLabel: b ? `Delete ${b.guestName}'s booking` : "Delete booking",
+      danger: true,
+    });
+    if (!ok) return;
+    const res = await fetch(`/api/bookings?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => null);
+    const json = await res?.json().catch(() => ({}));
+    if (!res?.ok) {
+      toast(json?.error || "Couldn't delete the booking.", { tone: "error" });
       return;
     }
+    toast(b ? `Deleted ${b.guestName}'s booking` : "Booking deleted");
     loadData();
   }
 
@@ -658,13 +597,23 @@ export default function BookingsPage() {
     if (
       status === "CHECKED_OUT" &&
       open?.count &&
-      !confirm(
-        `This guest still has ${formatPeso(open.amount)} in unpaid restaurant charges. Check them out anyway?\n\nYou can settle the charges from the booking card first.`
-      )
+      !(await confirm({
+        title: "Check out with unpaid charges?",
+        body: `This guest still has ${formatPeso(open.amount)} in unpaid restaurant charges. You can settle them from the booking card first.`,
+        confirmLabel: "Check out anyway",
+      }))
     ) {
       return;
     }
-    await supabase.from("Booking").update({ status }).eq("id", id);
+    const res = await fetch("/api/bookings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      const json = await res?.json().catch(() => ({}));
+      toast(json?.error || "Couldn't change the status.", { tone: "error" });
+    }
     loadData();
   }
 

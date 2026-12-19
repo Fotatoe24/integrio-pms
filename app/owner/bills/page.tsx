@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/feedback";
 import React, { useEffect, useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
 import { inputStyle, labelStyle, formatCurrency } from "../ownerStyles";
@@ -61,6 +62,7 @@ function shiftMonth(monthStr: string, delta: number) {
 }
 
 export default function OwnerBillsPage() {
+  const ask = useConfirm();
   const { user } = useOwnerData();
 
   const [month, setMonth] = useState(currentMonthStr());
@@ -189,7 +191,7 @@ export default function OwnerBillsPage() {
 
   async function handleDelete(bill: Bill) {
     if (!user) return;
-    if (!confirm(`Delete ${bill.label || bill.key}? This cannot be undone.`))
+    if (!(await ask({ title: `Delete ${bill.label || bill.key}?`, body: "This can't be undone.", confirmLabel: `Delete ${bill.label || bill.key}`, danger: true })))
       return;
     await fetch(`/api/owner/bills?id=${bill.id}&owner_id=${user.id}`, {
       method: "DELETE",

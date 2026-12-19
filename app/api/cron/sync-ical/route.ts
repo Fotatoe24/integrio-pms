@@ -4,13 +4,21 @@ import {
   syncPropertyIcal,
   updateSyncStatus,
 } from "@/lib/icalSync";
+import { secretsMatch } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  // Fails closed: no CRON_SECRET (or one short enough to guess) means no cron
+  // runs, and never "Bearer undefined".
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret || secret.length < 16) {
+    console.error("CRON_SECRET is missing or shorter than 16 characters; refusing the cron call.");
+    return NextResponse.json({ error: "Cron isn't configured." }, { status: 503 });
+  }
+  const authHeader = req.headers.get("authorization") ?? "";
+  if (!secretsMatch(authHeader, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

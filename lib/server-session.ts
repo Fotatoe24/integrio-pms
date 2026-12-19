@@ -2,13 +2,51 @@
 // auth cookie, enforce roles, and look up account-level settings.
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, type TokenPayload } from "@/lib/auth";
-import { normalizeRole, type Role } from "@/lib/roles";
+import { canAccess, normalizeRole, type Role } from "@/lib/roles";
 import { ACCOUNT_FEATURES, FEATURE_KEYS, featureOn, type AccountFeature } from "@/lib/account-features";
 import { supabaseAdmin } from "@/lib/supabase-server";
 
-export async function getSession(req: NextRequest): Promise<TokenPayload | null> {
+async function readToken(req: NextRequest): Promise<TokenPayload | null> {
   const token = req.cookies.get("auth-token")?.value;
   return token ? verifyToken(token) : null;
+}
+
+/**
+ * The signed-in user, checked against the database on every call: null when
+ * the token is bad, or the user is gone, revoked or suspended (or their
+ * owner's account is). role and name are the current ones on file.
+ */
+export async function getSession(req: NextRequest): Promise<TokenPayload | null> {
+  const token = await readToken(req);
+  if (!token) return null;
+  const live = await liveUser(token.id);
+  if (!live) return null;
+  return { ...token, role: live.role as TokenPayload["role"], name: live.name };
+}
+
+interface LiveUser {
+  id: string;
+  name: string;
+  role: string;
+  ownerId: string;
+}
+
+/**
+ * The user as the database has them now. A signed token stays valid for days,
+ * so this is what makes revoking, suspending or changing a role take effect
+ * at once: null when the user is gone, revoked or suspended, or their
+ * owner's account is suspended.
+ */
+async function liveUser(id: string): Promise<LiveUser | null> {
+  const { data: user, error } = await supabaseAdmin.from("User").select("*").eq("id", id).maybeSingle();
+  if (error || !user) return null;
+  if (user.active === false || user.status === "revoked" || user.status === "suspended") return null;
+  const ownerId: string = user.owner_id ?? user.id;
+  if (ownerId !== user.id) {
+    const { data: owner } = await supabaseAdmin.from("User").select("status, active").eq("id", ownerId).maybeSingle();
+    if (!owner || owner.status === "suspended" || owner.active === false) return null;
+  }
+  return { id: user.id, name: user.name, role: user.role, ownerId };
 }
 
 /**
@@ -118,14 +156,15 @@ export interface Account {
  * of any owner_id / userId the browser sends, which can't be trusted.
  */
 export async function getAccount(req: NextRequest): Promise<Account | null> {
-  const session = await getSession(req);
-  if (!session) return null;
-  return {
-    userId: session.id,
-    ownerId: await getAccountOwnerId(session.id),
-    role: session.role,
-    name: session.name,
-  };
+  const token = await readToken(req);
+  if (!token) return null;
+  const live = await liveUser(token.id);
+  if (!live) return null;
+  // Role, name and account come from the database, not the token. The proxy
+  // checked ROUTE_ROLES against the cookie's role; check again with the live
+  // one, so someone whose role was lowered can't keep using the old cookie.
+  if (!canAccess(live.role, req.nextUrl.pathname)) return null;
+  return { userId: live.id, ownerId: live.ownerId, role: live.role, name: live.name };
 }
 
 export function notSignedIn() {

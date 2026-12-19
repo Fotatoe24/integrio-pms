@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requireRole, IntegrioUser } from "@/lib/session";
-import { supabase } from "@/lib/supabase";
+import { expenseNotes as notesApi } from "@/lib/expense-notes-client";
+import { useToast } from "@/components/feedback";
 import { readCache, writeCache } from "@/lib/cache";
 import { SkeletonList, SkeletonStats } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
@@ -131,6 +132,8 @@ export default function AuditorPage() {
   const [user, setUser] = useState<IntegrioUser | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const toast = useToast();
 
   // Data
   const [expenseNotes, setExpenseNotes] = useState<ExpenseNote[]>([]);
@@ -170,6 +173,7 @@ export default function AuditorPage() {
     }
   }, []);
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the account comes from the session cookie
   async function loadAll(u: IntegrioUser) {
     // Paint the last copy at once; only show the skeleton on a cold load.
     const cached = readCache<{
@@ -187,50 +191,24 @@ export default function AuditorPage() {
     } else {
       setLoading(true);
     }
-    const ownerId = u.owner_id ?? u.id;
-
-    // Get owner's properties
-    const { data: props } = await supabase
-      .from("Property")
-      .select("id, name")
-      .eq("owner_id", ownerId)
-      .order("name", { ascending: true });
-
-    const propertyIds = (props ?? []).map((p) => p.id);
-    if (props) setProperties(props);
-
-    // No limit — full history, matching expense scope so stat cards
-    // aren't comparing all-time expenses against a partial income slice.
-    const { data: book } =
-      propertyIds.length > 0
-        ? await supabase
-            .from("Booking")
-            .select("*, Property(name)")
-            .in("propertyId", propertyIds)
-            .order("checkIn", { ascending: false })
-        : { data: [] };
-
-    const bookingIds = (book ?? []).map((b: { id: string }) => b.id);
-    const { data: pay } =
-      bookingIds.length > 0
-        ? await supabase
-            .from("Payment")
-            .select("*, Booking(guestName, propertyId, Property(name))")
-            .in("bookingId", bookingIds)
-            .order("createdAt", { ascending: false })
-        : { data: [] };
-
-    const { data: exp } = await supabase
-      .from("ExpenseNote")
-      .select("*")
-      .eq("owner_id", ownerId)
-      .order("createdAt", { ascending: false });
-
-    if (exp) setExpenseNotes(exp);
-    if (pay) setPayments(pay);
-    if (book) setBookings(book);
-    if (props && book && pay && exp) {
-      writeCache(AUDIT_CACHE_KEY, { properties: props, bookings: book, payments: pay, expenseNotes: exp });
+    // One server call, scoped to the signed-in account.
+    try {
+      const res = await fetch("/api/auditor/data", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not load the audit data");
+      setProperties(json.properties);
+      setBookings(json.bookings);
+      setPayments(json.payments);
+      setExpenseNotes(json.expenseNotes);
+      writeCache(AUDIT_CACHE_KEY, {
+        properties: json.properties,
+        bookings: json.bookings,
+        payments: json.payments,
+        expenseNotes: json.expenseNotes,
+      });
+      setLoadError("");
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "Could not load the audit data");
     }
     setLoading(false);
   }
@@ -239,24 +217,13 @@ export default function AuditorPage() {
     if (!expContent.trim() || !user) return;
     setExpSaving(true);
     setExpError("");
-    const ownerId = user.owner_id ?? user.id;
+    const r = await notesApi.add({ content: expContent.trim(), category: expCategory, amount: parseFloat(expAmount) || 0 });
 
-    const { data, error } = await supabase
-      .from("ExpenseNote")
-      .insert({
-        owner_id: ownerId,
-        created_by: user.id,
-        content: expContent.trim(),
-        category: expCategory,
-        amount: parseFloat(expAmount) || 0,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      setExpError(error.message);
-    } else if (data) {
-      setExpenseNotes((prev) => [data, ...prev]);
+    if (!r.ok) {
+      setExpError(r.error);
+    } else {
+      setExpenseNotes((prev) => [r.data.note, ...prev]);
+      toast("Expense added");
       setExpContent("");
       setExpCategory("general");
       setExpAmount("");
@@ -273,27 +240,35 @@ export default function AuditorPage() {
   }
 
   async function handleSaveEdit(id: string) {
-    const { data, error } = await supabase
-      .from("ExpenseNote")
-      .update({
-        content: editContent.trim(),
-        category: editCategory,
-        amount: parseFloat(editAmount) || 0,
-        updatedAt: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select()
-      .single();
-    if (!error && data) {
-      setExpenseNotes((prev) => prev.map((n) => (n.id === id ? data : n)));
+    const r = await notesApi.update(id, { content: editContent.trim(), category: editCategory, amount: parseFloat(editAmount) || 0 });
+    if (r.ok) {
+      setExpenseNotes((prev) => prev.map((n) => (n.id === id ? r.data.note : n)));
       setEditingId(null);
-    }
+      toast("Expense updated");
+    } else toast(r.error, { tone: "error" });
   }
 
+  // Deletes at once, with Undo (puts it back) for a few seconds.
   async function handleDeleteExpense(id: string) {
-    if (!confirm("Delete this expense?")) return;
-    const { error } = await supabase.from("ExpenseNote").delete().eq("id", id);
-    if (!error) setExpenseNotes((prev) => prev.filter((n) => n.id !== id));
+    const note = expenseNotes.find((n) => n.id === id);
+    if (!note) return;
+    setExpenseNotes((prev) => prev.filter((n) => n.id !== id));
+    const r = await notesApi.remove(id);
+    if (!r.ok) {
+      setExpenseNotes((prev) => [note, ...prev]);
+      toast(r.error, { tone: "error" });
+      return;
+    }
+    toast("Expense deleted", {
+      action: {
+        label: "Undo",
+        run: async () => {
+          const back = await notesApi.add({ content: note.content, category: note.category, amount: Number(note.amount) || 0 });
+          if (back.ok) setExpenseNotes((prev) => [back.data.note, ...prev]);
+          else toast(back.error, { tone: "error" });
+        },
+      },
+    });
   }
 
   function formatDate(iso: string) {
@@ -632,6 +607,17 @@ export default function AuditorPage() {
             </span>
           </div>
         </div>
+
+        {loadError && (
+          <div role="alert" style={{ marginTop: 20, padding: "14px 18px", borderRadius: 14, border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)", background: "color-mix(in srgb, var(--danger) 8%, transparent)", color: "var(--danger)", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <span>Couldn&apos;t load the latest figures: {loadError}</span>
+            {user && (
+              <button type="button" className="btn-owner" onClick={() => loadAll(user)}>
+                Retry
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Summary stat cards */}
         {loading ? (

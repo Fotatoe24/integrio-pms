@@ -1,6 +1,7 @@
 "use client";
 // Staffing setup (owners): each person's pay and permissions, pay rules
 // with a calculator to check them, holidays, leave types and settings.
+import { useConfirm } from "@/components/feedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calculator, KeyRound, Pencil, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -535,11 +536,12 @@ function fromDraft(d: RuleDraft) {
 }
 
 function RulesTab({ data, save, onError }: { data: Setup; save: Save; onError: (m: string) => void }) {
+  const ask = useConfirm();
   const [draft, setDraft] = useState<RuleDraft | null>(null);
   const kinds: RuleKind[] = ["OVERTIME", "TIME_OF_DAY", "WEEKDAY", "HOLIDAY", "PROPERTY"];
 
   async function remove(r: PayRule) {
-    if (!confirm(`Delete the rule "${r.name}"?`)) return;
+    if (!(await ask({ title: `Delete the rule "${r.name}"?`, body: "Pay already worked out isn't changed.", confirmLabel: "Delete rule", danger: true }))) return;
     try {
       await save({ kind: "rule_delete", id: r.id }, `${r.name} deleted.`);
     } catch (e) {

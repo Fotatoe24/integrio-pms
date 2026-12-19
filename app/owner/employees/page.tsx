@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import { MoreHorizontal } from "lucide-react";
 import { useOwnerData } from "../OwnerDataContext";
+import { useConfirm, useToast } from "@/components/feedback";
 import { ROLE_COLORS, STATUS_COLORS, inputStyle, labelStyle, formatDateTime } from "../ownerStyles";
 import { ROLES, Employee } from "../types";
 
 export default function OwnerEmployeesPage() {
   const { employees, inviteEmployee, resendInvite, revokeEmployee, reactivateEmployee, removeEmployee } = useOwnerData();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [resend, setResend] = useState<{ id: string; text: string; ok: boolean } | null>(null);
 
   async function handleResend(emp: Employee) {
@@ -46,13 +50,31 @@ export default function OwnerEmployeesPage() {
   }
 
   async function handleRevoke(emp: Employee) {
-    if (!confirm(`Revoke access for ${emp.name}? They will no longer be able to log in.`)) return;
-    await revokeEmployee(emp);
+    const ok = await confirm({
+      title: `Revoke access for ${emp.name}?`,
+      body: "They won't be able to sign in until you reactivate them. Their records stay as they are.",
+      confirmLabel: "Revoke access",
+    });
+    if (!ok) return;
+    const r = await revokeEmployee(emp);
+    toast(r.ok ? `${emp.name} can no longer sign in` : r.error || "Couldn't revoke access.", { tone: r.ok ? "ok" : "error" });
+  }
+
+  async function handleReactivate(emp: Employee) {
+    const r = await reactivateEmployee(emp);
+    toast(r.ok ? `${emp.name} can sign in again` : r.error || "Couldn't reactivate.", { tone: r.ok ? "ok" : "error" });
   }
 
   async function handleRemove(emp: Employee) {
-    if (!confirm(`Permanently remove ${emp.name}? This cannot be undone.`)) return;
-    await removeEmployee(emp);
+    const ok = await confirm({
+      title: `Remove ${emp.name} for good?`,
+      body: "This deletes their login and can't be undone. To stop them signing in but keep the account, revoke access instead.",
+      confirmLabel: `Remove ${emp.name}`,
+      danger: true,
+    });
+    if (!ok) return;
+    const r = await removeEmployee(emp);
+    toast(r.ok ? `${emp.name} removed` : r.error || "Couldn't remove.", { tone: r.ok ? "ok" : "error" });
   }
 
   return (
@@ -181,7 +203,7 @@ export default function OwnerEmployeesPage() {
                   </span>
                   {emp.status === "revoked" ? (
                     <button
-                      onClick={() => reactivateEmployee(emp)}
+                      onClick={() => handleReactivate(emp)}
                       style={{
                         padding: "6px 14px",
                         borderRadius: 10,
@@ -212,21 +234,28 @@ export default function OwnerEmployeesPage() {
                       Revoke
                     </button>
                   )}
-                  <button
-                    onClick={() => handleRemove(emp)}
-                    style={{
-                      padding: "6px 14px",
-                      borderRadius: 10,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
-                      background: "color-mix(in srgb, var(--danger) 8%, transparent)",
-                      color: "var(--danger)",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Remove
-                  </button>
+                  {/* Permanent removal sits in a menu, away from Revoke. */}
+                  <details className="relative">
+                    <summary
+                      aria-label={`More actions for ${emp.name}`}
+                      title="More actions"
+                      className="grid size-11 cursor-pointer list-none place-items-center rounded-xl text-[var(--brand-text-muted)] hover:bg-[var(--bg-2)] [&::-webkit-details-marker]:hidden"
+                    >
+                      <MoreHorizontal size={18} />
+                    </summary>
+                    <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-1 shadow-[var(--shadow)]">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
+                          handleRemove(emp);
+                        }}
+                        className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10"
+                      >
+                        Remove permanently…
+                      </button>
+                    </div>
+                  </details>
                 </div>
               </div>
             </div>

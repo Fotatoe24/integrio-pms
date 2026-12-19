@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = [
   "/verify",
   "/api/auth/login",
   "/api/auth/logout",
+  "/api/auth/signup",
   "/api/forgot-password",
   "/api/reset-password",
   "/api/ical", // per-property feed, protected by its token

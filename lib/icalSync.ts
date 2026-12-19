@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { lazyClient, requireEnv } from "@/lib/lazy-supabase";
+import { fetchIcal } from "@/lib/ical-url";
 
 // Created on first use, so importing this never needs the settings.
 export const supabaseAdmin = lazyClient(() =>
@@ -13,15 +14,8 @@ export async function syncPropertyIcal(
   propertyId: string,
   airbnbIcalUrl: string
 ) {
-  const res = await fetch(airbnbIcalUrl, {
-    headers: { "User-Agent": "Mozilla/5.0" },
-  });
-
-  if (!res.ok) {
-    throw new Error("Failed to fetch iCal from Airbnb");
-  }
-
-  const icsText = await res.text();
+  // Allowed calendar hosts and public addresses only (see lib/ical-url.ts).
+  const icsText = await fetchIcal(airbnbIcalUrl);
   const events = icsText.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || [];
 
   let imported = 0;

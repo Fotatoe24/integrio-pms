@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm, useToast } from "@/components/feedback";
 import { useEffect, useState } from "react";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonCards } from "@/components/ui/Skeleton";
@@ -16,6 +17,8 @@ interface Property {
 }
 
 export default function PropertiesPage() {
+  const ask = useConfirm();
+  const toast = useToast();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -94,13 +97,14 @@ export default function PropertiesPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this unit? This cannot be undone.")) return;
+    const unitName = properties.find((p) => p.id === id)?.name ?? "this unit";
+    if (!(await ask({ title: `Delete ${unitName}?`, body: "This can't be undone. A unit with bookings or bills can't be deleted.", confirmLabel: `Delete ${unitName}`, danger: true }))) return;
     setDeleting(id);
     const res = await fetch(`/api/properties?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     setDeleting(null);
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      alert(json.error || "Could not delete the unit.");
+      toast(json.error || "Could not delete the unit.", { tone: "error" });
       return;
     }
     loadProperties();

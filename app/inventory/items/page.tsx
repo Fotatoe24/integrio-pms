@@ -1,6 +1,7 @@
 "use client";
 // Inventory setup (owners): the items tracked, how many each unit should
 // hold (par levels), and the storerooms and laundries.
+import { useConfirm } from "@/components/feedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Boxes, Copy, MapPin, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -143,6 +144,7 @@ interface Draft {
 const blank: Draft = { name: "", itemKind: "CONSUMABLE", category: "", uom: "pcs", sku: "", costPerUnit: "", reorderLevel: "", notes: "" };
 
 function ItemsTab({ data, onSaved, onError }: { data: Setup; onSaved: (m: string) => void; onError: (m: string) => void }) {
+  const ask = useConfirm();
   const [kind, setKind] = useState("");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
@@ -184,7 +186,7 @@ function ItemsTab({ data, onSaved, onError }: { data: Setup; onSaved: (m: string
   }
 
   async function remove(i: Item) {
-    if (!confirm(`Delete ${i.name}?`)) return;
+    if (!(await ask({ title: `Delete ${i.name}?`, body: "Its stock history stays in the movement log.", confirmLabel: `Delete ${i.name}`, danger: true }))) return;
     try {
       await apiJson(`/api/inventory/items?kind=item&id=${i.id}`, { method: "DELETE" });
       onSaved(`${i.name} deleted.`);

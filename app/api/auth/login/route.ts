@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { verifyPassword, createToken } from '@/lib/auth'
+import { clearAttempts, clientIp, overLimit, recordAttempt } from '@/lib/rate-limit'
+
+const WINDOW = 15 * 60 * 1000
+const TOO_MANY = 'Too many sign-in attempts. Wait 15 minutes and try again, or reset your password.'
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +21,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
     const identifier = email.toLowerCase().trim()
+    const ipKey = `login:ip:${clientIp(req)}`
+    const idKey = `login:id:${identifier}`
+    if (await overLimit([{ key: ipKey, max: 30, windowMs: WINDOW }, { key: idKey, max: 10, windowMs: WINDOW }])) {
+      return NextResponse.json({ error: TOO_MANY }, { status: 429 })
+    }
     let { data: user, error } = await supabaseAdmin
       .from('User')
       .select('*')
@@ -33,6 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (error || !user) {
+      await recordAttempt(ipKey, idKey)
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
@@ -58,8 +68,10 @@ export async function POST(req: NextRequest) {
 
     const isValid = await verifyPassword(password, user.password)
     if (!isValid) {
+      await recordAttempt(ipKey, idKey)
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
+    await clearAttempts(idKey)
 
     const token = await createToken({
       id: user.id,

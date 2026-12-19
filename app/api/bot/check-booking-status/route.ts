@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin as supabase } from "@/lib/supabase-server";
+import { botAuthError, botOwnerId, likeEscape } from "@/lib/bot-auth";
 
 function taglishSummary(
   status: string,
@@ -21,11 +22,13 @@ function taglishSummary(
 }
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get("authorization") || "";
-  const expected = `Bearer ${process.env.BOT_SERVICE_KEY}`;
-  if (!process.env.BOT_SERVICE_KEY || authHeader !== expected) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = botAuthError(req);
+  if (denied) return denied;
+  const owner = botOwnerId();
+  if (owner.error) return owner.error;
+  // Only bookings on the bot account's units.
+  const { data: ownProps } = await supabase.from("Property").select("id").eq("owner_id", owner.ownerId);
+  const ownIds = (ownProps ?? []).map((p) => p.id);
 
   let body: any;
   try {
@@ -45,6 +48,7 @@ export async function POST(req: NextRequest) {
         "id, status, checkIn, checkOut, guestName, contactNo, stayType, totalFee, propertyId, Property(id, name)"
       )
       .eq("id", bookingId)
+      .in("propertyId", ownIds.length ? ownIds : ["-"])
       .maybeSingle();
 
     if (error) {
@@ -55,7 +59,8 @@ export async function POST(req: NextRequest) {
     const { data: props } = await supabase
       .from("Property")
       .select("id, name")
-      .ilike("name", `%${unitNumber}%`);
+      .eq("owner_id", owner.ownerId)
+      .ilike("name", `%${likeEscape(String(unitNumber))}%`);
 
     const propIds = (props || []).map((p) => p.id);
 

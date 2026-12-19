@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/feedback";
 import React, { useEffect, useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
 import { SkeletonList } from "@/components/ui/Skeleton";
@@ -7,6 +8,7 @@ import { inputStyle, textareaStyle, labelStyle } from "../ownerStyles";
 import { ChecklistRow } from "../types";
 
 export default function OwnerChecklistPage() {
+  const ask = useConfirm();
   const { user } = useOwnerData();
 
   const [checklists, setChecklists] = useState<ChecklistRow[]>([]);
@@ -84,7 +86,7 @@ export default function OwnerChecklistPage() {
   }
 
   async function handleDeleteChecklist(id: string) {
-    if (!confirm("Remove this checklist? Housekeeping will no longer see it.")) return;
+    if (!(await ask({ title: "Remove this checklist?", body: "Housekeeping will no longer see it.", confirmLabel: "Remove checklist", danger: true }))) return;
     const res = await fetch(`/api/owner/checklist?id=${id}`, { method: "DELETE" });
     if (res.ok) loadChecklists();
   }

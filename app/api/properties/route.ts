@@ -1,6 +1,7 @@
 // Create, edit and delete properties for the caller's account.
 // POST   { name, address, description?, airbnbIcalUrl? }
 // PATCH  { id, name, address, description?, airbnbIcalUrl? }
+// PATCH  { id, autoSyncEnabled }      (owners: switch iCal auto-sync)
 // DELETE ?id=<property id>
 //
 // The account comes from the auth cookie, never from the request body, and
@@ -8,7 +9,8 @@
 // /dashboard/properties (owners and their staff, bookers included) can use it.
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { canAccess } from "@/lib/roles";
+import { canAccess, isOwnerRole } from "@/lib/roles";
+import { icalUrlProblem } from "@/lib/ical-url";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { getAccount, notFound, notSignedIn, ownsProperty, type Account } from "@/lib/server-session";
 
@@ -32,8 +34,9 @@ function readFields(body: Record<string, unknown>): Fields | string {
   const airbnbIcalUrl = text(body.airbnbIcalUrl);
   if (!name) return "Unit name is required.";
   if (!address) return "Address is required.";
-  if (airbnbIcalUrl && !/^https?:\/\//i.test(airbnbIcalUrl)) {
-    return "The Airbnb iCal link should start with https://";
+  if (airbnbIcalUrl) {
+    const problem = icalUrlProblem(airbnbIcalUrl);
+    if (problem) return problem;
   }
   return { name, address, description: text(body.description) || null, airbnbIcalUrl: airbnbIcalUrl || null };
 }
@@ -77,6 +80,18 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const id = typeof body.id === "string" ? body.id : null;
   if (!(await ownsProperty(account.ownerId, id))) return notFound("Unit not found");
+
+  // Auto-sync switch from Settings.
+  if (typeof body.autoSyncEnabled === "boolean" && body.name === undefined) {
+    if (!isOwnerRole(account.role)) return NextResponse.json({ error: "Only owners can change sync settings." }, { status: 403 });
+    const { error } = await supabaseAdmin
+      .from("Property")
+      .update({ autoSyncEnabled: body.autoSyncEnabled })
+      .eq("id", id)
+      .eq("owner_id", account.ownerId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
 
   const fields = readFields(body);
   if (typeof fields === "string") return NextResponse.json({ error: fields }, { status: 400 });

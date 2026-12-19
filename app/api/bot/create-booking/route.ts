@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin as supabase } from "@/lib/supabase-server";
+import { botAuthError, botOwnerId, likeEscape } from "@/lib/bot-auth";
 import { manilaDateString } from "@/lib/manila-time";
 
 const RATES = {
@@ -232,18 +233,17 @@ function computeCustomFields(checkInParsed: Date, checkOutParsed: Date) {
 
 export async function POST(req: NextRequest) {
   // --- Auth ---
-  const authHeader = req.headers.get("authorization") || "";
-  const expected = `Bearer ${process.env.BOT_SERVICE_KEY}`;
-  if (!process.env.BOT_SERVICE_KEY || authHeader !== expected) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+  const denied = botAuthError(req);
+  if (denied) return denied;
   let body: any;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
+  // The account comes from BOT_OWNER_ID; a body ownerId must match it.
+  const owner = botOwnerId(body?.ownerId);
+  if (owner.error) return owner.error;
 
   const {
     propertyId,
@@ -339,13 +339,15 @@ export async function POST(req: NextRequest) {
       .from("Property")
       .select("id, name")
       .eq("id", propertyId)
+      .eq("owner_id", owner.ownerId)
       .limit(1);
     candidateProperties = data || [];
   } else if (unitNumber) {
     const { data } = await supabase
       .from("Property")
       .select("id, name")
-      .ilike("name", `%${unitNumber}%`)
+      .eq("owner_id", owner.ownerId)
+      .ilike("name", `%${likeEscape(String(unitNumber))}%`)
       .limit(1);
     candidateProperties = data || [];
   } else {
@@ -353,7 +355,7 @@ export async function POST(req: NextRequest) {
     const { data, error: allPropsErr } = await supabase
       .from("Property")
       .select("id, name")
-      .eq("owner_id", process.env.BOT_OWNER_ID);
+      .eq("owner_id", owner.ownerId);
     if (allPropsErr || !data || data.length === 0) {
       return NextResponse.json(
         { error: "No properties available to check" },
