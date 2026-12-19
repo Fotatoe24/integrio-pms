@@ -1,8 +1,8 @@
 # Integrio PMS
 
 Property management for short-term rentals: bookings, calendars, housekeeping,
-payments, expenses and an owner dashboard, plus optional Restaurant POS and
-Banquets add-ons. Next.js 16 (App Router) + Supabase.
+payments, expenses and an owner dashboard, plus optional Restaurant POS,
+Banquets and Inventory add-ons. Next.js 16 (App Router) + Supabase.
 
 Live at https://integrio-pms.vercel.app. Vercel deploys every push to `main`
 automatically (project `integrio-pms`); set the variables below in the Vercel
@@ -36,6 +36,7 @@ editor, in filename order. All of them are safe to run again.
 | `20261219_user_profile.sql` | Profile photo, phone, avatar colour, theme; public `avatars` storage bucket |
 | `20261220_commissions.sql` | Per-account commissions switch (off by default) |
 | `20261221_pos_and_banquets.sql` | Restaurant POS and Banquets switches (off by default) and their tables: `MenuItem`, `PosOrder`, `PosOrderItem`, `BanquetVenue`, `BanquetEvent`, `BanquetPayment` |
+| `20261222_inventory.sql` | Inventory switch (off by default), its tables (`InventoryItem`, `InventoryLocation`, `InventoryStock`, `InventoryPar`, `InventoryMovement`, `InventoryCount`, `InventoryCountLine`) and the `inventory_move()` function that moves stock in one transaction |
 
 ## Creating accounts
 
@@ -54,7 +55,7 @@ editor, in filename order. All of them are safe to run again.
 | --- | --- | --- |
 | Platform admin (`SUPER_ADMIN`) | `/admin` | Manages every account and user. Grant only in SQL. |
 | Owner (`owner`, `OWNER_ADMIN`, `ADMIN`) | `/owner` | One business account. |
-| Booker / staff | `/dashboard` | Also `/pos` and `/banquets` when those add-ons are on. |
+| Booker / staff | `/dashboard` | Also `/pos`, `/banquets` and `/inventory` when those add-ons are on. |
 | Auditor | `/auditor` | |
 | Housekeeping | `/housekeeping` | |
 
@@ -75,8 +76,10 @@ The platform admin switches features on or off per account on
 | Commissions | `commission_enabled` | off | The owner sees their own team's commission leaderboard (₱100 per booking) on the owner overview. |
 | Restaurant POS | `pos_enabled` | off | `/pos` for owners, bookers and staff: take orders, open tabs, charge, void, link an order to an in-house stay. Owners manage the menu on `/pos/menu`. |
 | Banquets | `banquet_enabled` | off | `/banquets` for owners, bookers and staff: function-room events, deposits and payments, with no double-booking of a venue. Owners manage venues and can delete events and payments. |
+| Inventory | `inventory_enabled` | off | `/inventory`: supplies, linens and assets in storage, units and the laundry, with par levels, a movement log and stock counts. Housekeeping gets a per-unit panel in the Checklist tab. See [Inventory](#inventory). |
 
-Only the platform admin can switch Restaurant POS and Banquets; owners can't.
+Only the platform admin can switch Restaurant POS, Banquets and Inventory;
+owners can't.
 When a feature is off, its menu items are hidden, its pages show a notice and
 its API routes return 403. All feature definitions live in
 `lib/account-features.ts`; add a new one there and every layer picks it up.
@@ -149,8 +152,63 @@ paid room payments, and banquet deposits and payments, with refunds
 subtracted. Open tabs and room charges count once they are settled. All of it
 is owner-only and never reaches the platform admin.
 
-Not built yet: kitchen display, receipt printing, stock, a table map and
-overnight events.
+Not built yet: kitchen display, receipt printing, a table map and overnight
+events.
+
+## Inventory
+
+Needs `20261222_inventory.sql` and the account's Inventory switch on. Like the
+other add-ons, its tables are read only through server API routes, scoped to
+the signed-in user's account, and the platform admin sees nothing of it but
+the switch.
+
+**Concepts**
+
+- **Items** are `CONSUMABLE` (used up: shampoo, coffee), `LINEN` (goes round
+  the laundry: towels, sheets) or `ASSET` (stays put: TV remotes, kettles),
+  each with a unit of measure, cost per unit and reorder level.
+- **Locations** are storerooms (`STORAGE`), laundries (`LAUNDRY`) and every
+  unit (`UNIT`). An account starts with "Main storage" and "Laundry".
+- **Stock** is a quantity per item per location, never below zero.
+- **Par levels** say how many of an item a unit should hold. **Restock to
+  par** moves the shortfall from storage in one tap.
+- Every change is a **movement** in the log. Stock only changes through
+  `inventory_move()`, which checks there is enough and writes the movement
+  in the same transaction (and can't be called with the anon key).
+- **Counts** record what is really on the shelf. The counter doesn't see the
+  expected numbers (a blind count); the owner reviews the differences and
+  applies them as count adjustments, or discards the count.
+
+**Movement rules**
+
+| Movement | From | To | Notes |
+| --- | --- | --- | --- |
+| Received | | Storage | Owners only. Sets the item's cost; can also record a "supplies" expense. |
+| Transfer | Anywhere | Anywhere | Not to the same place. |
+| Used | Unit or storage | | |
+| Damaged | Anywhere | | Needs a reason; can name a stay. |
+| Missing | Unit | | Needs a reason; can name a stay. |
+| Count adjustment | | | Only by applying a count. |
+
+Moving more than a location holds is refused with 409 and what's there
+("Only 16 pcs of Bath towel at Main storage.").
+
+**Who can do what**
+
+| | Owner | Booker / staff | Housekeeping | Auditor |
+| --- | --- | --- | --- | --- |
+| Overview `/inventory`, movement log | yes | yes | no | yes |
+| Items, par levels, locations `/inventory/items` | yes | no | no | no |
+| Receive stock | yes | no | no | no |
+| Transfer, use, damaged, missing | yes | yes | yes | no |
+| Unit panel in `/housekeeping` | | | yes | |
+| Costs, inventory value, usage, CSV export | yes | no | no | yes |
+| Stock counts `/inventory/count` | yes | no | yes | yes |
+| Apply or discard a count | yes | no | no | no |
+
+**Red flags** (owner, while the switch is on): stock at or below its reorder
+level, units below par with a check-in today, items reported
+missing in the last 7 days, and counts waiting for review.
 
 ## Profile
 
@@ -172,6 +230,10 @@ bucket, max 1 MB), avatar colour, theme and password change.
   per-source, per-receiver and per-month totals (client and server)
 - `lib/addon-money.ts`: server reads of add-on money for the rest of the app
   (income rows, room charges, calendar events), skipped when a feature is off
+- `lib/inventory.ts`: inventory kinds, movement rules, who may move what and
+  see costs, quantity formatting (client and server)
+- `lib/inventory-server.ts`: loading an account's items, locations and stock,
+  location checks, and `runMove()` around `inventory_move()`
 - `lib/roles.ts`: role names, `normalizeRole`, which roles may open which paths
 - `lib/cache.ts`: per-user client cache (memory + sessionStorage, cleared on
   logout) used for stale-while-revalidate dashboard loading
@@ -188,4 +250,7 @@ bucket, max 1 MB), avatar colour, theme and password change.
 - `components/addon-ui.tsx`: building blocks for the add-on pages
   (`AddonPage` with its turned-off notice, cards, stats, pills, modal,
   `formatPeso`)
+- `components/inventory-ui.tsx`: the receive, transfer, use and
+  damaged/missing dialogs, steppers and location pickers
+- `components/UnitInventoryPanel.tsx`: housekeeping's per-unit inventory
 - `app/globals.css`: colour tokens (navy + teal); use the tokens, not hex values

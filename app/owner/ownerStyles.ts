@@ -36,6 +36,11 @@ export const FLAG_META: Record<string, { icon: string; label: string }> = {
   PUNCTUALITY: { icon: "⏰", label: "Punctuality" },
   DIRTY_UNIT: { icon: "🧹", label: "Unit not ready" },
   UNPAID_BALANCE: { icon: "💸", label: "Unpaid balance" },
+  // Inventory add-on
+  LOW_STOCK: { icon: "📦", label: "Low stock" },
+  UNIT_SHORT: { icon: "🧺", label: "Unit short on supplies" },
+  ITEM_MISSING: { icon: "❓", label: "Item missing" },
+  COUNT_TO_REVIEW: { icon: "📋", label: "Stock count to review" },
 };
 
 export const inputStyle: CSSProperties = {

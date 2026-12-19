@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { roleLabel } from "@/lib/roles";
-import { ACCOUNT_FEATURES, type AccountFeature } from "@/lib/account-features";
+import { ACCOUNT_FEATURES, FEATURE_KEYS, featureAction, type AccountFeature, type FeatureColumn } from "@/lib/account-features";
 import { cn } from "@/lib/utils";
 import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle, StatusPill, Switch } from "../ui";
 
@@ -16,7 +16,7 @@ interface Person {
   createdAt: string | null;
 }
 
-type FeatureField = "ical_enabled" | "commission_enabled" | "pos_enabled" | "banquet_enabled";
+type FeatureField = FeatureColumn;
 
 interface Account extends Person, Record<FeatureField, boolean> {
   staff: Person[];
@@ -24,12 +24,13 @@ interface Account extends Person, Record<FeatureField, boolean> {
 }
 
 /** One switch column per account feature, in display order. */
-const FEATURE_SWITCHES: { feature: AccountFeature; field: FeatureField; action: string; label: string }[] = [
-  { feature: "ical", field: "ical_enabled", action: "set_ical", label: "iCal" },
-  { feature: "commission", field: "commission_enabled", action: "set_commission", label: "Commission" },
-  { feature: "pos", field: "pos_enabled", action: "set_pos", label: "POS" },
-  { feature: "banquet", field: "banquet_enabled", action: "set_banquet", label: "Banquets" },
-];
+const FEATURE_SWITCHES: { feature: AccountFeature; field: FeatureField; action: string; label: string }[] =
+  FEATURE_KEYS.map((f) => ({
+    feature: f,
+    field: ACCOUNT_FEATURES[f].column,
+    action: featureAction(f),
+    label: ACCOUNT_FEATURES[f].short,
+  }));
 
 export default function AdminAccountsPage() {
   // Start from the cached list (this page only renders in the browser).
@@ -102,8 +103,9 @@ export default function AdminAccountsPage() {
       </label>
 
       <Card className="overflow-hidden">
-        {/* Table layout on wide screens; below xl each account is a card. */}
-        <div className="hidden xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(4,84px)_104px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] xl:grid">
+        {/* Table layout on wide screens; below xl each account is a card.
+            repeat(5, …) is one column per account feature: change it with FEATURE_KEYS. */}
+        <div className="hidden xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(5,80px)_104px] gap-3 border-b border-[var(--brand-border)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[var(--brand-text-muted)] xl:grid">
           <span>Account</span>
           <span>Staff</span>
           <span>Units</span>
@@ -130,7 +132,7 @@ export default function AdminAccountsPage() {
               const open = openId === a.id;
               return (
                 <li key={a.id}>
-                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 sm:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(4,84px)_104px]">
+                  <div className="grid grid-cols-2 items-center gap-3 px-5 py-3.5 sm:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_48px_48px_96px_repeat(5,80px)_104px]">
                     <button
                       type="button"
                       onClick={() => setOpenId(open ? null : a.id)}

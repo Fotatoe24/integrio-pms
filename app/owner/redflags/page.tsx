@@ -38,14 +38,14 @@ export default function OwnerRedflagsPage() {
           <div className="alerts-owner">
             {flags.map((f, i) => (
               <div className="alert-owner" key={i}>
-                <span className={`a-dot-owner ${f.severity === "danger" ? "crit" : "warn"}`} />
+                <span className={`a-dot-owner ${f.severity === "danger" ? "crit" : f.severity === "info" ? "info" : "warn"}`} />
                 <div className="a-body-owner">
                   <div className="a-title-owner">
                     {FLAG_META[f.type]?.icon || "🚩"} {FLAG_META[f.type]?.label || f.type}
                   </div>
                   <div className="a-desc-owner">{f.message}</div>
                 </div>
-                <span className="a-tag-owner">{f.severity === "danger" ? "Critical" : "Warning"}</span>
+                <span className="a-tag-owner">{f.severity === "danger" ? "Critical" : f.severity === "info" ? "Note" : "Warning"}</span>
               </div>
             ))}
           </div>

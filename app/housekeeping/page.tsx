@@ -6,6 +6,8 @@ import { requireRole, IntegrioUser } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { readCache, writeCache } from "@/lib/cache";
 import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
+import { useAccountSettings } from "@/lib/features";
+import UnitInventoryPanel from "@/components/UnitInventoryPanel";
 
 type Tab = "Schedule" | "Checklist" | "Expenses";
 type ScheduleRange = "soon" | "week";
@@ -142,6 +144,7 @@ export default function HousekeepingPage() {
 
   // Checklist
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>("");
+  const { isOn } = useAccountSettings();
   const [checklistTitle, setChecklistTitle] = useState<string>("");
   const [checklistItems, setChecklistItems] = useState<ChecklistItemRow[]>([]);
   const [instanceId, setInstanceId] = useState<string | null>(null);
@@ -924,6 +927,10 @@ export default function HousekeepingPage() {
                     </>
                   )}
                 </div>
+
+                {selectedPropertyId && isOn("inventory") && (
+                  <UnitInventoryPanel key={selectedPropertyId} propertyId={selectedPropertyId} />
+                )}
               </div>
             )}
 

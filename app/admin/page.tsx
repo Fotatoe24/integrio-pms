@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { History, TriangleAlert } from "lucide-react";
+import { ACCOUNT_FEATURES, FEATURE_KEYS } from "@/lib/account-features";
 import { adminCached, adminFetch, Card, ErrorBanner, formatDate, PageTitle } from "./ui";
 
 interface Overview {
@@ -38,10 +39,13 @@ const ACTION_LABELS: Record<string, string> = {
   password_reset: "reset the password of",
   commission_on: "turned commissions on for",
   commission_off: "turned commissions off for",
-  pos_on: "turned Restaurant POS on for",
-  pos_off: "turned Restaurant POS off for",
-  banquet_on: "turned Banquets on for",
-  banquet_off: "turned Banquets off for",
+  // Add-ons: "turned Restaurant POS on for", "turned Inventory off for", …
+  ...Object.fromEntries(
+    FEATURE_KEYS.filter((f) => f !== "ical" && f !== "commission").flatMap((f) => [
+      [`${f}_on`, `turned ${ACCOUNT_FEATURES[f].label} on for`],
+      [`${f}_off`, `turned ${ACCOUNT_FEATURES[f].label} off for`],
+    ])
+  ),
 };
 
 export default function AdminOverviewPage() {

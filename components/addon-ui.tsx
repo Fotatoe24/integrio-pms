@@ -1,5 +1,5 @@
 "use client";
-// Shared building blocks for the add-on pages (Restaurant POS, Banquets).
+// Shared building blocks for the add-on pages (Restaurant POS, Banquets, Inventory).
 import { useEffect } from "react";
 import { PlugZap, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -210,7 +210,11 @@ const PILL_TONES: Record<string, string> = {
   blue: "bg-[var(--blue)]/14 text-[var(--blue)]",
   accent: "bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]",
   danger: "bg-[var(--danger)]/14 text-[var(--danger)]",
+  teal: "bg-[var(--teal)]/15 text-[var(--teal)]",
+  violet: "bg-[var(--violet)]/15 text-[var(--violet)]",
 };
+
+export type PillTone = keyof typeof PILL_TONES;
 
 export function Pill({ tone = "gray", children }: { tone?: keyof typeof PILL_TONES; children: React.ReactNode }) {
   return (
@@ -287,7 +291,18 @@ export function Modal({
 
 /* ── Data helpers ──────────────────────────────────────────────── */
 
-/** fetch() for the add-on APIs: JSON in and out, throws with the server's message. */
+/** A failed add-on API call: the server's message, plus its status and body. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public data: Record<string, unknown>
+  ) {
+    super(message);
+  }
+}
+
+/** fetch() for the add-on APIs: JSON in and out, throws an ApiError with the server's message. */
 export async function apiJson<T>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init ?? {};
   const res = await fetch(url, {
@@ -297,7 +312,7 @@ export async function apiJson<T>(url: string, init?: RequestInit & { json?: unkn
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(data.error || `Request failed (${res.status})`, res.status, data);
   return data as T;
 }
 
