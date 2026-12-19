@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { isOwnerRole, OWNER_ROLES } from "@/lib/roles";
 import { getAccountFeatures, getAccountOwnerId, getSession, requireApiRole } from "@/lib/server-session";
+import { FEATURE_KEYS, settingsKey } from "@/lib/account-features";
 
 export async function GET(req: NextRequest) {
   const session = await getSession(req);
@@ -12,11 +13,9 @@ export async function GET(req: NextRequest) {
   const ownerId = await getAccountOwnerId(session.id);
   const features = await getAccountFeatures(ownerId);
   return NextResponse.json({
-    icalEnabled: features.ical,
-    // Switched on or off by the platform admin only (PATCH below can't).
-    commissionEnabled: features.commission,
-    posEnabled: features.pos,
-    banquetEnabled: features.banquet,
+    // icalEnabled, commissionEnabled, posEnabled, … one per account feature.
+    // All but iCal are switched by the platform admin only (PATCH below can't).
+    ...Object.fromEntries(FEATURE_KEYS.map((f) => [settingsKey(f), features[f]])),
     canEdit: isOwnerRole(session.role),
   });
 }

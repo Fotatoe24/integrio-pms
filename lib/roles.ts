@@ -86,6 +86,16 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/banquets": [...OWNERS, "BOOKER", "STAFF"],
   "/api/banquets": [...OWNERS, "BOOKER", "STAFF"],
   "/api/banquets/venues": OWNERS,
+  // Inventory: costs and setup are owner-only; counts include auditor and
+  // housekeeping; the unit panel is for whoever restocks units.
+  "/inventory": [...OWNERS, "BOOKER", "STAFF", "AUDITOR"],
+  "/api/inventory": [...OWNERS, "BOOKER", "STAFF", "AUDITOR"],
+  "/inventory/items": OWNERS,
+  "/api/inventory/items": OWNERS,
+  "/inventory/count": [...OWNERS, "AUDITOR", "HOUSEKEEPING"],
+  "/api/inventory/counts": [...OWNERS, "AUDITOR", "HOUSEKEEPING"],
+  "/api/inventory/unit": [...OWNERS, "BOOKER", "STAFF", "HOUSEKEEPING"],
+  "/api/inventory/movements": [...OWNERS, "BOOKER", "STAFF", "AUDITOR", "HOUSEKEEPING"],
   // Account-wide settings (iCal) belong to owners; everyone has /profile.
   "/settings": OWNERS,
 };

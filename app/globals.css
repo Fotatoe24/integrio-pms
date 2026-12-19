@@ -526,6 +526,10 @@
   background: var(--amber);
 }
 
+.a-dot-owner.info {
+  background: var(--blue);
+}
+
 .a-body-owner {
   flex: 1;
   min-width: 0;

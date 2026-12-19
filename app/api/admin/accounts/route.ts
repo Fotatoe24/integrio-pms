@@ -2,16 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { logAdminAction, requireApiRole } from "@/lib/server-session";
-import { ACCOUNT_FEATURES, type AccountFeature } from "@/lib/account-features";
+import { ACCOUNT_FEATURES, featureForAction } from "@/lib/account-features";
 import { isAccountOwner, publicUser } from "../shared";
-
-/** Admin actions that flip an account feature. */
-const FEATURE_ACTIONS: Record<string, AccountFeature> = {
-  set_ical: "ical",
-  set_commission: "commission",
-  set_pos: "pos",
-  set_banquet: "banquet",
-};
 
 export async function GET(req: NextRequest) {
   const auth = await requireApiRole(req, ["SUPER_ADMIN"]);
@@ -52,7 +44,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Account not found" }, { status: 404 });
   }
 
-  const feature = FEATURE_ACTIONS[action as string];
+  // set_ical, set_commission, set_pos, … one per account feature.
+  const feature = featureForAction(action);
   let update: Record<string, unknown>;
   if (action === "suspend") update = { status: "suspended" };
   else if (action === "reactivate") update = { status: "active" };
@@ -68,7 +61,7 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  // e.g. ical_on, commission_off, pos_on, banquet_off
+  // e.g. ical_on, commission_off, pos_on, inventory_off
   await logAdminAction(auth.session, feature ? `${feature}_${value ? "on" : "off"}` : action, {
     id: owner.id,
     name: owner.name,

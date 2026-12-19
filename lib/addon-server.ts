@@ -1,4 +1,5 @@
-// Server-only helpers shared by the add-on API routes (/api/pos, /api/banquets).
+// Server-only helpers shared by the add-on API routes (/api/pos, /api/banquets,
+// /api/inventory).
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { isOwnerRole } from "@/lib/roles";
@@ -14,18 +15,24 @@ export function isPaymentMethod(v: unknown): v is PaymentMethod {
 
 type DbError = { code?: string; message?: string } | null | undefined;
 
-/** 500 with the database message, or 400 asking to run the migration if a table is missing. */
-export function dbError(error: DbError) {
+/**
+ * 500 with the database message, or 400 asking to run the migration if a
+ * table or database function is missing. `migration` names the add-on's
+ * migration (default: the POS and Banquets one).
+ */
+export function dbError(error: DbError, migration: string = ADDON_MIGRATION) {
   const message = error?.message ?? "Database error";
   // A malformed id (not a uuid) can't match anything: treat it as not found.
   if (error?.code === "22P02") return NextResponse.json({ error: "Not found" }, { status: 404 });
   const missingTable =
     error?.code === "42P01" ||
+    error?.code === "42883" || // function does not exist
+    error?.code === "PGRST202" || // function not in the schema cache
     error?.code === "PGRST205" ||
-    /does not exist|could not find the table/i.test(message);
+    /does not exist|could not find the (table|function)/i.test(message);
   if (missingTable) {
     return NextResponse.json(
-      { error: `Run ${ADDON_MIGRATION} in the Supabase SQL editor first.` },
+      { error: `Run ${migration} in the Supabase SQL editor first.` },
       { status: 400 }
     );
   }

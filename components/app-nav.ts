@@ -2,10 +2,12 @@
 // section for the signed-in role and hides links the role can't open.
 import {
   BookOpenText,
+  Boxes,
   Building2,
   CalendarDays,
   ChartColumn,
   ClipboardCheck,
+  ClipboardList,
   CreditCard,
   Flag,
   HandCoins,
@@ -13,6 +15,7 @@ import {
   LayoutGrid,
   ListChecks,
   NotebookTabs,
+  PackageCheck,
   PartyPopper,
   Receipt,
   RefreshCw,
@@ -73,6 +76,8 @@ const OWNER_NAV: NavSection[] = [
       { href: "/pos", label: "Restaurant POS", icon: UtensilsCrossed, feature: "pos" },
       { href: "/pos/menu", label: "Menu", icon: BookOpenText, feature: "pos" },
       { href: "/banquets", label: "Banquets", icon: PartyPopper, feature: "banquet" },
+      { href: "/inventory", label: "Inventory", icon: Boxes, feature: "inventory" },
+      { href: "/inventory/items", label: "Stock items", icon: PackageCheck, feature: "inventory" },
     ],
   },
   {
@@ -103,6 +108,7 @@ const STAFF_NAV: NavSection[] = [
     items: [
       { href: "/pos", label: "Restaurant POS", icon: UtensilsCrossed, feature: "pos" },
       { href: "/banquets", label: "Banquets", icon: PartyPopper, feature: "banquet" },
+      { href: "/inventory", label: "Inventory", icon: Boxes, feature: "inventory" },
     ],
   },
 ];
@@ -112,12 +118,19 @@ const HOUSEKEEPING_NAV: NavSection[] = [
     items: [
       { href: "/housekeeping", label: "Today's work", icon: ListChecks },
       { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/inventory/count", label: "Stock count", icon: ClipboardList, feature: "inventory" },
     ],
   },
 ];
 
 const AUDITOR_NAV: NavSection[] = [
-  { items: [{ href: "/auditor", label: "Audit", icon: ScrollText }] },
+  {
+    items: [
+      { href: "/auditor", label: "Audit", icon: ScrollText },
+      { href: "/inventory", label: "Inventory", icon: Boxes, feature: "inventory" },
+      { href: "/inventory/count", label: "Stock count", icon: ClipboardList, feature: "inventory" },
+    ],
+  },
 ];
 
 const ADMIN_NAV: NavSection[] = [

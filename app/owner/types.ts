@@ -60,8 +60,15 @@ export interface Property {
 }
 
 export interface RedFlag {
-  type: "PUNCTUALITY" | "DIRTY_UNIT" | "UNPAID_BALANCE";
-  severity: "warn" | "danger";
+  type:
+    | "PUNCTUALITY"
+    | "DIRTY_UNIT"
+    | "UNPAID_BALANCE"
+    | "LOW_STOCK"
+    | "UNIT_SHORT"
+    | "ITEM_MISSING"
+    | "COUNT_TO_REVIEW";
+  severity: "warn" | "danger" | "info";
   message: string;
 }
 

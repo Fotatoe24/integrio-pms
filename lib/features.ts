@@ -6,17 +6,13 @@
 // refetch them or briefly show the wrong menu.
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { readCache, writeCache } from "@/lib/cache";
-import type { AccountFeature } from "@/lib/account-features";
+import { FEATURE_KEYS, settingsKey, type AccountFeature, type FeatureSettingsKey } from "@/lib/account-features";
 
-export interface AccountSettings {
-  icalEnabled: boolean;
-  /** Set by the platform admin; owners only see commissions when on. */
-  commissionEnabled?: boolean;
-  /** Add-ons, also switched on by the platform admin only. */
-  posEnabled?: boolean;
-  banquetEnabled?: boolean;
-  canEdit: boolean;
-}
+/**
+ * GET /api/account/settings: icalEnabled, commissionEnabled, posEnabled, …
+ * one per account feature. All but iCal are set by the platform admin.
+ */
+export type AccountSettings = { icalEnabled: boolean; canEdit: boolean } & Partial<Record<FeatureSettingsKey, boolean>>;
 
 const CACHE_KEY = "account-settings";
 const REFRESH_AFTER_MS = 60_000;
@@ -84,12 +80,9 @@ export function useAccountSettings() {
   }, []);
 
   // Every value is false until the settings are known, so nothing flashes in.
-  const flags: Record<AccountFeature, boolean> = {
-    ical: settings?.icalEnabled === true,
-    commission: settings?.commissionEnabled === true,
-    pos: settings?.posEnabled === true,
-    banquet: settings?.banquetEnabled === true,
-  };
+  const flags = Object.fromEntries(
+    FEATURE_KEYS.map((f) => [f, settings?.[settingsKey(f)] === true])
+  ) as Record<AccountFeature, boolean>;
 
   return {
     settings,
