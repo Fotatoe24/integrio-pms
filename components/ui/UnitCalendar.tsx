@@ -140,14 +140,41 @@ type Item =
   | { kind: "clean"; key: string; from: number; to: number; cleaned: boolean; s: Stayed };
 
 /** Puts each item in the first lane where it doesn't overlap another. */
-function packLanes(items: Item[]) {
-  const lanes: Item[][] = [];
+function packLanes<T extends { from: number; to: number }>(items: T[]) {
+  const lanes: T[][] = [];
   for (const it of [...items].sort((a, b) => a.from - b.from || b.to - a.to)) {
     const lane = lanes.find((l) => l.every((o) => o.to < it.from || o.from > it.to));
     if (lane) lane.push(it);
     else lanes.push([it]);
   }
   return lanes;
+}
+
+/* ── Banquet events (Banquets add-on) ──────────────────────────── */
+
+interface BanquetEvent {
+  id: string;
+  venue_id: string;
+  client_name: string;
+  event_type: string | null;
+  event_date: string;
+  start_time: string;
+  end_time: string;
+  pax: number | null;
+  status: string;
+}
+
+/** Local midnight of a YYYY-MM-DD date. */
+function dateTs(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+/** "17:30" → "5:30 PM" */
+function fmtHM(hm: string) {
+  const [h, m] = hm.split(":").map(Number);
+  const h12 = h % 12 || 12;
+  return `${h12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
 /* ── Component ─────────────────────────────────────────────────── */
@@ -288,6 +315,10 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
   }, [view, hasData]);
 
   const shownUnits = units.filter((u) => u.name.toLowerCase().includes(query.trim().toLowerCase()));
+  // Banquet venues and events, when the account has Banquets on.
+  const venues = data?.banquets?.venues ?? [];
+  const venueEvents = (data?.banquets?.events ?? []) as BanquetEvent[];
+  const shownVenues = venues.filter((v) => v.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   // Latest checkout so far per unit: the one that may still need cleaning.
   const latestCheckout = useMemo(() => {
@@ -549,6 +580,11 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
         <span className="ec-lg">
           <span className="ec-dot" style={{ background: "var(--danger)" }} /> 🏡 Airbnb
         </span>
+        {venues.length > 0 && (
+          <span className="ec-lg">
+            <span className="ec-dot" style={{ background: "var(--violet)" }} /> 🎉 Banquet event
+          </span>
+        )}
         <span className="ec-lg">🧹 Cleaning due</span>
         <span className="ec-lg">
           <span className="ec-dot" style={{ background: "var(--green)" }} /> ✓ Cleaned
@@ -662,6 +698,66 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
                           </button>
                         );
                       })
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Banquet venues, below the units */}
+            {shownVenues.length > 0 && (
+              <div className="ec-section" style={{ gridColumn: `1 / span ${days.length + 1}` }}>
+                <span>Venues</span>
+              </div>
+            )}
+            {shownVenues.map((v) => {
+              const items = venueEvents
+                .filter((e) => e.venue_id === v.id)
+                .map((e) => ({ e, from: colOf(dateTs(e.event_date)), to: colOf(dateTs(e.event_date)) }))
+                .filter((it) => it.from >= 0 && it.from < days.length);
+              const lanes = packLanes(items);
+              const height = Math.max(1, lanes.length) * (CARD_H + LANE_GAP) + 10;
+              return (
+                <div key={v.id} className="ec-row" style={{ gridColumn: `1 / span ${days.length + 1}` }}>
+                  <div className="ec-unit" style={{ minHeight: height }}>
+                    <div className="name">{v.name}</div>
+                    <div className="chips">
+                      <span title={`Events this ${unit}`}>🎉 {items.length}</span>
+                      {v.capacity ? <span title="Capacity">👥 {v.capacity}</span> : null}
+                    </div>
+                  </div>
+                  <div className="ec-track" style={{ height, width: `calc(var(--ec-col) * ${days.length})` }}>
+                    {days.map((d, i) => (
+                      <div
+                        key={d.ts}
+                        className={`ec-cell${d.peak ? " peak" : ""}${d.today ? " today" : ""}`}
+                        style={{ left: `calc(var(--ec-col) * ${i})` }}
+                      />
+                    ))}
+                    {lanes.map((lane, li) =>
+                      lane.map(({ e, from }) => (
+                        <Link
+                          key={e.id}
+                          href={`/banquets?event=${e.id}`}
+                          className={`ec-card ec-event${e.status === "INQUIRY" ? " inq" : ""}${e.status === "COMPLETED" ? " past" : ""}`}
+                          style={{
+                            left: `calc(var(--ec-col) * ${from} + 2px)`,
+                            width: "calc(var(--ec-col) - 4px)",
+                            top: 5 + li * (CARD_H + LANE_GAP),
+                            height: CARD_H,
+                          }}
+                          title={`${e.client_name}${e.event_type ? " · " + e.event_type : ""} · ${fmtHM(e.start_time)}–${fmtHM(e.end_time)}${e.pax ? " · " + e.pax + " pax" : ""}${e.status === "INQUIRY" ? " (inquiry)" : ""}`}
+                          aria-label={`${e.client_name}, ${v.name}, ${fmtDay(dateTs(e.event_date))}, ${fmtHM(e.start_time)} to ${fmtHM(e.end_time)}, ${e.status.toLowerCase()}`}
+                        >
+                          <span className="l1">
+                            <span className="nm">{e.client_name}</span>
+                          </span>
+                          <span className="l2">
+                            {fmtHM(e.start_time)}
+                            {e.status === "INQUIRY" ? " · Inquiry" : e.pax ? ` · 👤${e.pax}` : ""}
+                          </span>
+                        </Link>
+                      ))
                     )}
                   </div>
                 </div>
@@ -895,6 +991,10 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
         .ec-card .pay.due { background:var(--amber); }
         .ec-clean { position:absolute; z-index:1; display:flex; align-items:center; justify-content:center; gap:4px; border-radius:8px; font-size:11px; font-weight:800; border:1.5px dashed var(--line-2); color:var(--brand-text-muted); background:var(--card); }
         .ec-clean.done { border:0; background:var(--green); color:#fff; }
+        .ec-event { background:var(--violet); text-decoration:none; }
+        .ec-event.inq { background:var(--card); color:var(--violet); border:1.5px dashed var(--violet); box-shadow:none; }
+        .ec-section { position:relative; display:flex; border-bottom:1px solid var(--line-2); background:var(--bg-2); }
+        .ec-section span { position:sticky; left:0; padding:6px 14px; font-size:10.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--brand-text-muted); }
         @media (max-width: 640px) { .ec-clean span { display:none; } }
 
         .ec-empty-state, .ec-error { padding:48px 20px; text-align:center; color:var(--brand-text-muted); font-size:13.5px; }

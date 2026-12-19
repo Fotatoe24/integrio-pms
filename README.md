@@ -115,7 +115,10 @@ with no policies), and every query is scoped to the signed-in user's account.
 - Voiding needs a reason. Bookers and staff can void only open orders; owners
   can also void paid ones.
 - An order can be linked to an in-house stay, which fills in the guest and
-  unit. POS sales are not yet added to the booking balance or to Financials.
+  unit. Saving it unpaid ("Charge to room") puts it on that booking: the
+  booking card shows the open restaurant charges, and **Settle** pays them all
+  at once with one method and receiver. Checking a guest out with open charges
+  asks first.
 
 **Banquets**
 
@@ -131,8 +134,23 @@ with no policies), and every query is scoped to the signed-in user's account.
   deposits and payments plus refunds. Only owners can delete events and
   payments.
 
-Not built yet: kitchen display, receipt printing, stock, a table map, a
-banquet calendar and overnight events.
+**Where add-on money shows up** (only while the feature is on):
+
+| Page | Shows |
+| --- | --- |
+| Financials | Income by source (rooms, restaurant, banquets) for this month, last month or the last 12 months |
+| Reports | Monthly revenue stacked by source |
+| Receivers | Collections: what each receiver took in per source, less refunds they paid out |
+| Bookings | Open restaurant charges on each stay, with Settle |
+| Calendar | A Venues section with each banquet event (inquiries dashed). Owners, bookers and staff only, and without fees |
+
+Income counts paid money by the Manila day it was paid: paid POS orders,
+paid room payments, and banquet deposits and payments, with refunds
+subtracted. Open tabs and room charges count once they are settled. All of it
+is owner-only and never reaches the platform admin.
+
+Not built yet: kitchen display, receipt printing, stock, a table map and
+overnight events.
 
 ## Profile
 
@@ -150,6 +168,10 @@ bucket, max 1 MB), avatar colour, theme and password change.
   switches (`isOn(feature)`)
 - `lib/addon-server.ts`: shared helpers for the POS and Banquets API routes
   (input parsing, money, receivers, Manila dates, missing-migration errors)
+- `lib/income.ts`: one shape for income from every source, with the period,
+  per-source, per-receiver and per-month totals (client and server)
+- `lib/addon-money.ts`: server reads of add-on money for the rest of the app
+  (income rows, room charges, calendar events), skipped when a feature is off
 - `lib/roles.ts`: role names, `normalizeRole`, which roles may open which paths
 - `lib/cache.ts`: per-user client cache (memory + sessionStorage, cleared on
   logout) used for stale-while-revalidate dashboard loading
@@ -158,6 +180,9 @@ bucket, max 1 MB), avatar colour, theme and password change.
 - `components/AppShell.tsx` + `components/app-nav.ts`: the shared sidebar
   layout and each role's menu
 - `components/Avatar.tsx`: profile photo or initials
+- `components/IncomeBySource.tsx`, `components/ReceiverCollections.tsx`,
+  `components/RoomCharges.tsx`: the add-on money on Financials, Receivers and
+  booking cards
 - `components/addon-ui.tsx`: building blocks for the add-on pages
   (`AddonPage` with its turned-off notice, cards, stats, pills, modal,
   `formatPeso`)

@@ -75,6 +75,7 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/housekeeping": ["HOUSEKEEPING"],
   "/dashboard/financials": OWNERS,
   "/dashboard/reports": OWNERS,
+  "/dashboard/collections": OWNERS,
   "/dashboard/bookings": [...OWNERS, "HOUSEKEEPING", "BOOKER", "STAFF"],
   "/dashboard/calendar": [...OWNERS, "HOUSEKEEPING", "BOOKER", "STAFF"],
   // Add-ons (also need the account feature switched on; API routes check it).

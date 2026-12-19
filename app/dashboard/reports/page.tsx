@@ -14,11 +14,16 @@ import {
   ResponsiveContainer,
   LineChart,
   Line,
+  Legend,
 } from "recharts";
+import { INCOME_SOURCES, monthlyBySource, type IncomeSource } from "@/lib/income";
+import { shownSources } from "@/components/IncomeBySource";
 
 export default function ReportsPage() {
   const [monthlyData, setMonthlyData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  // Revenue split by source, when the account has an add-on on.
+  const [bySource, setBySource] = useState<{ sources: IncomeSource[]; months: ReturnType<typeof monthlyBySource> } | null>(null);
 
   useEffect(() => {
     loadReports();
@@ -79,6 +84,9 @@ export default function ReportsPage() {
     });
 
     setMonthlyData(Object.values(months));
+    const income = data?.income;
+    const sources = income ? shownSources(income) : [];
+    setBySource(income && sources.length > 1 ? { sources, months: monthlyBySource(income.rows, 6, income.today) } : null);
     setLoading(false);
   }
 
@@ -199,6 +207,29 @@ export default function ReportsPage() {
             >
               💰 Monthly Revenue (₱)
             </h2>
+            {bySource ? (
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={bySource.months}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--bg-2)" />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }} />
+                  <YAxis tick={{ fontSize: 12, fill: "var(--brand-text-muted)" }} />
+                  <Tooltip
+                    formatter={(val: unknown) => `₱${Number(val).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  {bySource.sources.map((s, i) => (
+                    <Bar
+                      key={s}
+                      dataKey={s}
+                      stackId="revenue"
+                      fill={INCOME_SOURCES[s].color}
+                      name={INCOME_SOURCES[s].label}
+                      radius={i === bySource.sources.length - 1 ? [6, 6, 0, 0] : undefined}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={monthlyData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--bg-2)" />
@@ -222,6 +253,7 @@ export default function ReportsPage() {
                 />
               </LineChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
       )}

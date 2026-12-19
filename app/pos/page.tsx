@@ -58,6 +58,8 @@ interface Order {
   order_type: "DINE_IN" | "TAKEOUT" | "ROOM";
   table_label: string | null;
   customer_name: string | null;
+  /** A linked stay: an open tab on it is charged to the room. */
+  bookingId: string | null;
   status: "OPEN" | "PAID" | "VOID";
   subtotal: number;
   discount: number;
@@ -221,8 +223,15 @@ export default function PosPage() {
             pay: pay ? { method: pay.method, receiverId: pay.receiverId || undefined } : undefined,
           },
         });
+        const guest = order.customer_name || "the guest";
         setNotice(
-          `Order #${order.order_no} ${order.status === "PAID" ? "paid" : "saved as an open tab"} · ${formatPeso(order.total)}`
+          `Order #${order.order_no} ${
+            order.status === "PAID"
+              ? "paid"
+              : order.bookingId
+                ? `charged to ${guest}'s room. Settle it from the booking at checkout`
+                : "saved as an open tab"
+          } · ${formatPeso(order.total)}`
         );
       }
       resetCart();
@@ -462,7 +471,10 @@ export default function PosPage() {
                   ))}
                 </div>
                 {data.inHouse.length > 0 && (
-                  <Field label="Link to a stay (optional)">
+                  <Field
+                    label="Link to a stay (optional)"
+                    hint={details.bookingId ? "Charge it to the room to add it to the guest's bill, or charge now." : undefined}
+                  >
                     <select value={details.bookingId} onChange={(e) => pickStay(e.target.value)} className={inputClass}>
                       <option value="">No linked stay</option>
                       {data.inHouse.map((s) => (
@@ -544,7 +556,7 @@ export default function PosPage() {
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <Btn disabled={!lines.length || saving} onClick={() => submitCart()}>
-                  Save as open tab
+                  {details.bookingId ? "Charge to room" : "Save as open tab"}
                 </Btn>
                 <Btn variant="accent" disabled={!lines.length || saving} onClick={() => setPayFor("cart")}>
                   Charge {lines.length ? formatPeso(total) : ""}
@@ -615,7 +627,9 @@ export default function PosPage() {
                             <span className="flex flex-wrap items-center gap-2">
                               <span className="font-bold">#{o.order_no}</span>
                               <span className="text-xs text-[var(--brand-text-muted)]">{timeOf(o.createdAt)}</span>
-                              <Pill tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Pill>
+                              <Pill tone={STATUS_TONE[o.status]}>
+                                {o.status === "OPEN" && o.bookingId ? "Charged to room" : STATUS_LABEL[o.status]}
+                              </Pill>
                             </span>
                             <span className="block truncate text-sm">
                               {typeLabel(o.order_type)}

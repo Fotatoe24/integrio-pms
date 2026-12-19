@@ -5,6 +5,9 @@
 // another account can be returned. Uses the service-role client: never
 // import this from a client component.
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { canAccess } from "@/lib/roles";
+import { incomeSince, manilaDate, type IncomeRow } from "@/lib/income";
+import { addonIncome, calendarEvents, roomCharges, roomIncome } from "@/lib/addon-money";
 
 // Matches nothing, so `.in(column, ids)` stays valid for an account with
 // no properties yet.
@@ -18,6 +21,19 @@ async function propertyIds(ownerId: string): Promise<string[]> {
   if (error) throw error;
   const ids = (data ?? []).map((p) => p.id as string);
   return ids.length ? ids : [NO_MATCH];
+}
+
+/**
+ * Money from every source over the last 12 months, for Financials,
+ * Reports and the Receivers page. pos/banquet say whether to show those
+ * sources at all (feature on and set up).
+ */
+async function income(ownerId: string, ids: string[]) {
+  const today = manilaDate(Date.now());
+  const since = incomeSince(today);
+  const [rooms, addons] = await Promise.all([roomIncome(ids, since), addonIncome(ownerId, since)]);
+  const rows: IncomeRow[] = [...rooms, ...addons.rows];
+  return { today, rows, pos: addons.pos, banquet: addons.banquet };
 }
 
 /** Throws on a Supabase error so the route can answer 500. */
@@ -64,7 +80,7 @@ const queries = {
 
   async bookings(ownerId: string) {
     const ids = await propertyIds(ownerId);
-    const [bookings, properties, receivers] = await Promise.all([
+    const [bookings, properties, receivers, charges] = await Promise.all([
       supabaseAdmin
         .from("Booking")
         .select("*, Property(name), Payment(id, type, amount, status, paidAt, method, receivedBy)")
@@ -72,17 +88,20 @@ const queries = {
         .order("checkIn", { ascending: false }),
       supabaseAdmin.from("Property").select("id, name").eq("owner_id", ownerId).order("name"),
       supabaseAdmin.from("Receiver").select("id, name").eq("owner_id", ownerId),
+      // Open restaurant tabs charged to each stay (POS add-on).
+      roomCharges(ownerId),
     ]);
     return {
       bookings: rows(bookings),
       properties: rows(properties),
       receivers: rows(receivers),
+      roomCharges: charges,
     };
   },
 
-  async calendar(ownerId: string) {
+  async calendar(ownerId: string, role?: string | null) {
     const ids = await propertyIds(ownerId);
-    const [properties, bookings, cleaning] = await Promise.all([
+    const [properties, bookings, cleaning, banquets] = await Promise.all([
       supabaseAdmin.from("Property").select("id, name").eq("owner_id", ownerId).order("name"),
       supabaseAdmin
         .from("Booking")
@@ -92,12 +111,15 @@ const queries = {
         .in("propertyId", ids),
       // When each unit was last cleaned, to mark checkouts as cleaned or due.
       supabaseAdmin.from("UnitCleaningStatus").select("propertyId, last_cleaned_at").in("propertyId", ids),
+      // Banquet events, only for roles that can open Banquets.
+      canAccess(role, "/banquets") ? calendarEvents(ownerId) : Promise.resolve(null),
     ]);
     return {
       properties: rows(properties),
       bookings: rows(bookings),
       // Optional extra: the calendar still works without it.
       cleaning: (cleaning.data ?? []) as { propertyId: string; last_cleaned_at: string | null }[],
+      banquets,
     };
   },
 
@@ -130,7 +152,7 @@ const queries = {
         .in("propertyId", ids)
         .not("status", "eq", "CANCELLED"),
     ]);
-    return { payments: rows(payments), bookings: rows(bookings) };
+    return { payments: rows(payments), bookings: rows(bookings), income: await income(ownerId, ids) };
   },
 
   async reports(ownerId: string) {
@@ -143,7 +165,17 @@ const queries = {
         .in("Booking.propertyId", ids)
         .eq("status", "PAID"),
     ]);
-    return { bookings: rows(bookings), payments: rows(payments) };
+    return { bookings: rows(bookings), payments: rows(payments), income: await income(ownerId, ids) };
+  },
+
+  /** What each receiver collected, from every source (Receivers page). */
+  async collections(ownerId: string) {
+    const ids = await propertyIds(ownerId);
+    const [receivers, money] = await Promise.all([
+      supabaseAdmin.from("Receiver").select("id, name").eq("owner_id", ownerId).order("name"),
+      income(ownerId, ids),
+    ]);
+    return { receivers: rows(receivers), income: money };
   },
 
   async ical(ownerId: string) {
@@ -195,6 +227,6 @@ export function isDashboardQuery(name: string): name is DashboardQuery {
   return Object.prototype.hasOwnProperty.call(queries, name);
 }
 
-export function runDashboardQuery(name: DashboardQuery, ownerId: string) {
-  return queries[name](ownerId);
+export function runDashboardQuery(name: DashboardQuery, ownerId: string, role?: string | null) {
+  return queries[name](ownerId, role);
 }

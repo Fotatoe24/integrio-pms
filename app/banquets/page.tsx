@@ -138,6 +138,17 @@ export default function BanquetsPage() {
 
   useEffect(() => {
     document.title = "Banquets";
+    // Opened from an event on the calendar: /banquets?event=<id>.
+    const url = new URL(window.location.href);
+    const linked = url.searchParams.get("event");
+    if (linked) {
+      url.searchParams.delete("event");
+      window.history.replaceState(null, "", url.pathname + url.search);
+      queueMicrotask(() => {
+        setScope("all");
+        setViewId(linked);
+      });
+    }
   }, []);
 
   const load = useCallback(() => {

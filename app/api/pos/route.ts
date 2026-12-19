@@ -5,6 +5,8 @@
 // POST  { items: [{ menuItemId, qty }], orderType, tableLabel?, bookingId?,
 //         customerName?, discount?, notes?, pay?: { method, receiverId? } } → { order }
 // PATCH { id, action: "add_items" | "pay" | "void", ... } → { order }
+// PATCH { bookingId, action: "settle_room", method, receiverId? }
+//       → { count, total }: pays every open tab charged to that stay
 //
 // Prices always come from MenuItem rows in the database, never the request.
 import { NextRequest, NextResponse } from "next/server";
@@ -352,6 +354,29 @@ export async function PATCH(req: NextRequest) {
   if (auth.error) return auth.error;
   const { ownerId, role } = auth.account;
   const body = await req.json().catch(() => ({}));
+
+  if (body.action === "settle_room") {
+    if (typeof body.bookingId !== "string" || !body.bookingId) return badRequest("Missing bookingId.");
+    if (!isPaymentMethod(body.method)) return badRequest("Choose a payment method.");
+    if (!(await validReceiver(ownerId, body.receiverId))) return badRequest("Unknown receiver.");
+    // Only this account's open tabs on that stay; paid or void ones are untouched.
+    const { data, error } = await supabaseAdmin
+      .from("PosOrder")
+      .update({
+        status: "PAID",
+        payment_method: body.method,
+        receiver_id: body.receiverId || null,
+        paidAt: new Date().toISOString(),
+      })
+      .eq("owner_id", ownerId)
+      .eq("bookingId", body.bookingId)
+      .eq("status", "OPEN")
+      .select("total");
+    if (error) return dbError(error);
+    if (!data?.length) return badRequest("There are no open restaurant charges on this stay.");
+    const total = round2(data.reduce((t, o) => t + Number(o.total), 0));
+    return NextResponse.json({ count: data.length, total });
+  }
 
   const loaded = await loadOrder(ownerId, body.id);
   if (loaded.error) return dbError(loaded.error);

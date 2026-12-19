@@ -6,6 +6,8 @@ import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
 import { getCurrentUser } from "@/lib/session";
+import { RoomCharges, type RoomChargesData } from "@/components/RoomCharges";
+import { formatPeso } from "@/components/addon-ui";
 
 interface Property {
   id: string;
@@ -94,6 +96,8 @@ export default function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [receivers, setReceivers] = useState<Receiver[]>([]);
+  // Open restaurant tabs charged to each stay (POS add-on), by booking id.
+  const [roomCharges, setRoomCharges] = useState<Record<string, RoomChargesData>>({});
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -175,6 +179,7 @@ export default function BookingsPage() {
       setBookings(cached.bookings);
       setProperties(cached.properties);
       setReceivers(cached.receivers);
+      setRoomCharges(cached.roomCharges ?? {});
       setLoading(false);
     }
     const data = await dashboardGet("bookings");
@@ -182,6 +187,7 @@ export default function BookingsPage() {
       setBookings(data.bookings);
       setProperties(data.properties);
       setReceivers(data.receivers);
+      setRoomCharges(data.roomCharges ?? {});
     }
     setLoading(false);
   }
@@ -648,6 +654,16 @@ export default function BookingsPage() {
   }
 
   async function updateStatus(id: string, status: string) {
+    const open = roomCharges[id];
+    if (
+      status === "CHECKED_OUT" &&
+      open?.count &&
+      !confirm(
+        `This guest still has ${formatPeso(open.amount)} in unpaid restaurant charges. Check them out anyway?\n\nYou can settle the charges from the booking card first.`
+      )
+    ) {
+      return;
+    }
     await supabase.from("Booking").update({ status }).eq("id", id);
     loadData();
   }
@@ -1501,6 +1517,14 @@ export default function BookingsPage() {
                         )}
                       </div>
                     )}
+
+                    <RoomCharges
+                      bookingId={b.id}
+                      guestName={b.guestName}
+                      charges={roomCharges[b.id]}
+                      receivers={receivers}
+                      onSettled={loadData}
+                    />
                   </div>
 
                   <div

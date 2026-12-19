@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
+import { IncomeBySource, type IncomeData } from "@/components/IncomeBySource";
 
 interface Payment {
   id: string;
@@ -46,6 +47,7 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
 export default function FinancialsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [income, setIncome] = useState<IncomeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -71,12 +73,14 @@ export default function FinancialsPage() {
     if (cached) {
       setPayments(cached.payments);
       setBookings(cached.bookings as unknown as Booking[]);
+      if (cached.income) setIncome(cached.income);
       setLoading(false);
     }
     const data = await dashboardGet("financials");
     if (data) {
       setPayments(data.payments);
       setBookings(data.bookings as unknown as Booking[]);
+      setIncome(data.income);
     }
     setLoading(false);
   }
@@ -312,6 +316,8 @@ export default function FinancialsPage() {
           </div>
         ))}
       </div>
+
+      {income && <IncomeBySource income={income} />}
 
       {/* Filter tabs */}
       <div

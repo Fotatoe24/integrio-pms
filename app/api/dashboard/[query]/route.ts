@@ -22,7 +22,7 @@ export async function GET(
   }
 
   try {
-    return NextResponse.json(await runDashboardQuery(query, account.ownerId));
+    return NextResponse.json(await runDashboardQuery(query, account.ownerId, account.role));
   } catch (err) {
     const message = err instanceof Error ? err.message : (err as { message?: string })?.message;
     return NextResponse.json({ error: message ?? "Could not load data" }, { status: 500 });

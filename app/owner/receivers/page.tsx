@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
+import { ReceiverCollections } from "@/components/ReceiverCollections";
 
 export default function OwnerReceiversPage() {
   const { receivers, addReceiver, removeReceiver } = useOwnerData();
@@ -125,6 +126,8 @@ export default function OwnerReceiversPage() {
           ))}
         </div>
       )}
+
+      <ReceiverCollections refreshKey={receivers.length} />
     </div>
   );
 }
