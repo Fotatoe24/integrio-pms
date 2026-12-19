@@ -1,16 +1,16 @@
 "use client";
 // The signed-in app frame: sidebar navigation (a drawer on phones), a top
 // bar, and the user menu. Every role uses it; app-nav.ts decides the links.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, Moon, Settings, Sun, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Moon, Settings, Sun, X } from "lucide-react";
 import { getCurrentUser, logout, useCurrentUser } from "@/lib/session";
 import { canAccess, isOwnerRole, roleLabel } from "@/lib/roles";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAccountSettings } from "@/lib/features";
 import { cn } from "@/lib/utils";
-import { isActive, navFor, titleFor } from "./app-nav";
+import { isActive, navFor, titleFor, type NavItem } from "./app-nav";
 import { Avatar } from "./Avatar";
 
 function useRedFlagCount(enabled: boolean) {
@@ -29,6 +29,30 @@ function useRedFlagCount(enabled: boolean) {
     };
   }, [enabled]);
   return count;
+}
+
+// Which sidebar dropdowns the user opened or closed, remembered per browser.
+const NAV_SECTIONS_KEY = "integrio:nav-sections";
+
+function useSectionToggles() {
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NAV_SECTIONS_KEY) ?? "{}");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
+      if (saved && typeof saved === "object") setToggled(saved);
+    } catch {}
+  }, []);
+  function set(title: string, open: boolean) {
+    setToggled((t) => {
+      const next = { ...t, [title]: open };
+      try {
+        localStorage.setItem(NAV_SECTIONS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
+  return { toggled, set };
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -72,6 +96,48 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const title = titleFor(pathname, sections);
 
+  // Dropdown sections start closed, except the one holding the current page.
+  const { toggled, set: setSection } = useSectionToggles();
+  const activeSection = sections.find((s) => s.items.some((i) => i.href === activeHref))?.title;
+  // Going to a page inside a section the user had closed opens it again
+  // (navigation only: a reload keeps it the way the user left it).
+  const lastPath = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = lastPath.current;
+    lastPath.current = pathname;
+    if (prev !== null && prev !== pathname && activeSection && toggled[activeSection] === false) {
+      setSection(activeSection, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on navigation
+  }, [pathname, activeSection]);
+  const sectionOpen = (t: string) => toggled[t] ?? t === activeSection;
+
+  function navLink(item: NavItem) {
+    const active = item.href === activeHref;
+    const Icon = item.icon;
+    return (
+      <li key={item.href}>
+        <Link
+          href={item.href}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+            active ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"
+          )}
+        >
+          {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-[var(--teal)]" />}
+          <Icon size={17} className={active ? "text-[var(--teal)]" : undefined} />
+          <span className="flex-1">{item.label}</span>
+          {item.flags && flagCount > 0 && (
+            <span className="min-w-5 rounded-full bg-[var(--danger)] px-1.5 text-center text-[11px] font-bold leading-5 text-white">
+              {flagCount}
+            </span>
+          )}
+        </Link>
+      </li>
+    );
+  }
+
   const today = new Date().toLocaleDateString("en-PH", {
     weekday: "short",
     month: "short",
@@ -110,46 +176,65 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Main">
-          {sections.map((section, i) => (
-            <div key={section.title ?? i} className="mb-4">
-              {section.title && (
-                <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/35">
-                  {section.title}
-                </p>
-              )}
-              <ul className="flex flex-col gap-0.5">
-                {section.items.map((item) => {
-                  const active = item.href === activeHref;
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                          active
-                            ? "bg-white/10 text-white"
-                            : "text-white/60 hover:bg-white/5 hover:text-white"
-                        )}
-                      >
-                        {active && (
-                          <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-[var(--teal)]" />
-                        )}
-                        <Icon size={17} className={active ? "text-[var(--teal)]" : undefined} />
-                        <span className="flex-1">{item.label}</span>
-                        {item.flags && flagCount > 0 && (
-                          <span className="min-w-5 rounded-full bg-[var(--danger)] px-1.5 text-center text-[11px] font-bold leading-5 text-white">
-                            {flagCount}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {sections.map((section, i) => {
+            if (section.collapsible && section.title) {
+              const t = section.title;
+              const isOpen = sectionOpen(t);
+              const holdsActive = t === activeSection;
+              const SectionIcon = section.icon;
+              const id = `nav-${t.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+              return (
+                <div key={t} className="mb-1">
+                  <button
+                    type="button"
+                    onClick={() => setSection(t, !isOpen)}
+                    aria-expanded={isOpen}
+                    aria-controls={id}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/5 hover:text-white",
+                      holdsActive ? "text-white" : "text-white/70"
+                    )}
+                  >
+                    {SectionIcon && <SectionIcon size={17} className={holdsActive ? "text-[var(--teal)]" : "text-white/50"} />}
+                    <span className="flex-1 text-left">{t}</span>
+                    {!isOpen && holdsActive && <span className="size-1.5 rounded-full bg-[var(--teal)]" aria-hidden />}
+                    {!isOpen && section.items.some((it) => it.flags) && flagCount > 0 && (
+                      <span className="min-w-5 rounded-full bg-[var(--danger)] px-1.5 text-center text-[11px] font-bold leading-5 text-white">
+                        {flagCount}
+                      </span>
+                    )}
+                    <ChevronDown
+                      size={15}
+                      aria-hidden
+                      className={cn("text-white/40 transition-transform duration-200", isOpen && "rotate-180")}
+                    />
+                  </button>
+                  <div
+                    id={id}
+                    className={cn(
+                      "grid transition-[grid-template-rows] duration-200 ease-out",
+                      isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                    )}
+                    inert={!isOpen}
+                  >
+                    <ul className="ml-[22px] flex flex-col gap-0.5 overflow-hidden border-l border-white/10 pl-2">
+                      {section.items.map(navLink)}
+                    </ul>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={section.title ?? i} className="mb-4">
+                {section.title && (
+                  <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/35">
+                    {section.title}
+                  </p>
+                )}
+                <ul className="flex flex-col gap-0.5">{section.items.map(navLink)}</ul>
+              </div>
+            );
+          })}
         </nav>
 
         <div className="border-t border-white/10 p-3">

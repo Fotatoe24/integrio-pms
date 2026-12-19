@@ -1,6 +1,7 @@
 // Sidebar navigation for every role, in one place. AppShell shows the
 // section for the signed-in role and hides links the role can't open.
 import {
+  Banknote,
   BookOpenText,
   Building2,
   CalendarDays,
@@ -14,9 +15,11 @@ import {
   ListChecks,
   NotebookTabs,
   PartyPopper,
+  Puzzle,
   Receipt,
   RefreshCw,
   ScrollText,
+  SlidersHorizontal,
   UserRound,
   Users,
   UtensilsCrossed,
@@ -38,6 +41,13 @@ export interface NavItem {
 
 export interface NavSection {
   title?: string;
+  /** Shown on a collapsible section's header. */
+  icon?: LucideIcon;
+  /**
+   * A dropdown in the sidebar: closed unless it holds the current page or
+   * the user opened it (remembered per browser).
+   */
+  collapsible?: boolean;
   items: NavItem[];
 }
 
@@ -50,6 +60,8 @@ const OWNER_NAV: NavSection[] = [
   },
   {
     title: "Bookings",
+    icon: NotebookTabs,
+    collapsible: true,
     items: [
       { href: "/dashboard/bookings", label: "Bookings", icon: NotebookTabs },
       { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
@@ -57,18 +69,29 @@ const OWNER_NAV: NavSection[] = [
     ],
   },
   {
-    title: "Money",
+    title: "Income",
+    icon: Banknote,
+    collapsible: true,
     items: [
       { href: "/owner/payments", label: "Payments", icon: CreditCard },
-      { href: "/owner/expenses", label: "Expenses", icon: Wallet },
-      { href: "/owner/expense-requests", label: "Expense requests", icon: HandCoins },
-      { href: "/owner/bills", label: "Bills", icon: Receipt },
       { href: "/dashboard/financials", label: "Financials", icon: ScrollText },
       { href: "/dashboard/reports", label: "Reports", icon: ChartColumn },
     ],
   },
   {
+    title: "Expenses",
+    icon: Wallet,
+    collapsible: true,
+    items: [
+      { href: "/owner/expenses", label: "Expenses", icon: Wallet },
+      { href: "/owner/expense-requests", label: "Expense requests", icon: HandCoins },
+      { href: "/owner/bills", label: "Bills", icon: Receipt },
+    ],
+  },
+  {
     title: "Add-ons",
+    icon: Puzzle,
+    collapsible: true,
     items: [
       { href: "/pos", label: "Restaurant POS", icon: UtensilsCrossed, feature: "pos" },
       { href: "/pos/menu", label: "Menu", icon: BookOpenText, feature: "pos" },
@@ -77,6 +100,8 @@ const OWNER_NAV: NavSection[] = [
   },
   {
     title: "Setup",
+    icon: SlidersHorizontal,
+    collapsible: true,
     items: [
       { href: "/dashboard/properties", label: "Units", icon: House },
       { href: "/dashboard/ical", label: "iCal sync", icon: RefreshCw, feature: "ical" },
