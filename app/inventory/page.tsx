@@ -25,6 +25,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  LoadError,
   Field,
   Pill,
   Stat,
@@ -163,7 +164,7 @@ export default function InventoryPage() {
         )
       }
     >
-      <ErrorBanner message={error} onClose={() => setError("")} />
+      <ErrorBanner message={data ? error : ""} onClose={() => setError("")} />
       {notice && (
         <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-[var(--green)]/30 bg-[var(--green)]/10 px-4 py-3 text-sm">
           <span className="flex-1">{notice}</span>
@@ -174,7 +175,7 @@ export default function InventoryPage() {
       )}
 
       {!data ? (
-        error ? null : <SkeletonList rows={6} label="Loading inventory" />
+        error ? <LoadError what="inventory" onRetry={load} /> : <SkeletonList rows={6} label="Loading inventory" />
       ) : (
         <>
           <div className={cn("mb-6 grid grid-cols-2 gap-3", can?.seeCosts ? "lg:grid-cols-5" : "lg:grid-cols-4")}>

@@ -14,6 +14,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  LoadError,
   Field,
   Modal,
   Pill,
@@ -120,7 +121,7 @@ export default function StockCountPage() {
         )
       }
     >
-      <ErrorBanner message={error} onClose={() => setError("")} />
+      <ErrorBanner message={list ? error : ""} onClose={() => setError("")} />
       {notice && (
         <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-[var(--green)]/30 bg-[var(--green)]/10 px-4 py-3 text-sm">
           <span className="flex-1">{notice}</span>
@@ -141,7 +142,7 @@ export default function StockCountPage() {
           }}
         />
       ) : !list ? (
-        error ? null : <SkeletonList rows={4} label="Loading counts" />
+        error ? <LoadError what="counts" onRetry={loadList} /> : <SkeletonList rows={4} label="Loading counts" />
       ) : (
         <>
           <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-[var(--brand-text-muted)]">In progress</h2>

@@ -12,6 +12,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  LoadError,
   Field,
   Modal,
   Pill,
@@ -84,7 +85,7 @@ export default function StockItemsPage() {
 
   return (
     <AddonPage feature="inventory" title="Stock items" subtitle="What you track, how much each unit should hold, and where stock is kept.">
-      <ErrorBanner message={error} onClose={() => setError("")} />
+      <ErrorBanner message={data ? error : ""} onClose={() => setError("")} />
       {notice && (
         <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-[var(--green)]/30 bg-[var(--green)]/10 px-4 py-3 text-sm">
           <span className="flex-1">{notice}</span>
@@ -116,7 +117,7 @@ export default function StockItemsPage() {
         ))}
       </div>
       {!data ? (
-        error ? null : <SkeletonList rows={5} label="Loading stock items" />
+        error ? <LoadError what="stock items" onRetry={load} /> : <SkeletonList rows={5} label="Loading stock items" />
       ) : tab === "items" ? (
         <ItemsTab data={data} onSaved={say} onError={setError} />
       ) : tab === "pars" ? (

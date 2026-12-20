@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoadError } from "@/components/addon-ui";
 import { useConfirm, useToast } from "@/components/feedback";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonList } from "@/components/ui/Skeleton";
@@ -69,6 +70,8 @@ export default function FinancialsPage() {
     loadData();
   }, []);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   async function loadData() {
     // Paint the last copy at once, then refresh it in the background.
     const cached = dashboardCached("financials");
@@ -79,6 +82,7 @@ export default function FinancialsPage() {
       setLoading(false);
     }
     const data = await dashboardGet("financials");
+    setLoadFailed(!data);
     if (data) {
       setPayments(data.payments);
       setBookings(data.bookings as unknown as Booking[]);
@@ -234,6 +238,7 @@ export default function FinancialsPage() {
 
   return (
     <div>
+      {loadFailed && <LoadError what="finances" stale={payments.length > 0} onRetry={loadData} />}
       {/* Header */}
       <div
         style={{

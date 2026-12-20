@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoadError } from "@/components/addon-ui";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import type { DashboardResult } from "@/lib/dashboard-queries";
 import { SkeletonTable } from "@/components/ui/Skeleton";
@@ -29,11 +30,14 @@ export default function GuestsPage() {
     loadGuests();
   }, []);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   async function loadGuests() {
     // Paint the last copy at once, then refresh it in the background.
     const cached = dashboardCached("guests")?.bookings;
     if (cached) applyBookings(cached);
     const data = (await dashboardGet("guests"))?.bookings;
+    setLoadFailed(!data);
     if (!data) {
       setLoading(false);
       return;
@@ -119,6 +123,7 @@ export default function GuestsPage() {
 
   return (
     <div>
+      {loadFailed && <LoadError what="guests" stale={guests.length > 0} onRetry={loadGuests} />}
       <div style={{ marginBottom: 24 }}>
         <h1
           style={{

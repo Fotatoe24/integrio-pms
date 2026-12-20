@@ -11,6 +11,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  LoadError,
   Field,
   Modal,
   Pill,
@@ -137,7 +138,7 @@ export default function StaffSetupPage() {
 
   return (
     <AddonPage feature="staffing" title="Staff setup" subtitle="Pay, permissions, pay rules, holidays and how the time clock works.">
-      <ErrorBanner message={error} onClose={() => setError("")} />
+      <ErrorBanner message={data ? error : ""} onClose={() => setError("")} />
       {notice}
       {data?.warnings.map((w) => (
         <p key={w} className="mb-3 rounded-xl bg-[var(--amber)]/10 px-4 py-3 text-sm">
@@ -168,7 +169,7 @@ export default function StaffSetupPage() {
         ))}
       </div>
       {!data ? (
-        error ? null : <SkeletonList rows={5} label="Loading staff setup" />
+        error ? <LoadError what="staff setup" onRetry={load} /> : <SkeletonList rows={5} label="Loading staff setup" />
       ) : tab === "people" ? (
         <PeopleTab data={data} save={save} />
       ) : tab === "rules" ? (

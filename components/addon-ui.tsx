@@ -1,7 +1,7 @@
 "use client";
 // Shared building blocks for the add-on pages (Restaurant POS, Banquets, Inventory).
-import { useEffect } from "react";
-import { PlugZap, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { PlugZap, RefreshCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAccountSettings } from "@/lib/features";
 import { ACCOUNT_FEATURES, type AccountFeature } from "@/lib/account-features";
@@ -145,10 +145,27 @@ export function ErrorBanner({ message, onClose }: { message: string; onClose?: (
   );
 }
 
+/** A failed load, with a way to try again. `stale`: older data is still on screen. */
+export function LoadError({ what, stale, onRetry }: { what: string; stale?: boolean; onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-4 py-3 text-sm text-[var(--danger)]"
+    >
+      <span className="flex-1">
+        {stale ? `Couldn't refresh ${what}. Showing the last copy.` : `Couldn't load ${what}.`} Check your connection, then retry.
+      </span>
+      <Btn onClick={onRetry} className="sm:h-9">
+        <RefreshCw size={14} aria-hidden /> Retry
+      </Btn>
+    </div>
+  );
+}
+
 /* ── Form controls ─────────────────────────────────────────────── */
 
 export const inputClass =
-  "w-full rounded-xl border border-[var(--line-2)] bg-[var(--brand-surface)] px-3 py-2.5 text-sm text-[var(--brand-text)] outline-none transition-colors placeholder:text-[var(--brand-text-muted)] focus:border-[var(--brand-accent)] disabled:opacity-60";
+  "w-full rounded-xl border border-[var(--line-2)] bg-[var(--brand-surface)] px-3 py-2.5 text-sm text-[var(--brand-text)] outline-none transition-colors placeholder:text-[var(--brand-text-muted)] focus:border-[var(--brand-accent)] disabled:opacity-60 min-h-11 sm:min-h-10";
 
 export function Field({
   label,
@@ -195,7 +212,7 @@ export function Btn({
       {...props}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-4 text-sm",
+        size === "sm" ? "h-8 px-3 text-xs" : "h-11 px-4 text-sm sm:h-10",
         BTN_VARIANTS[variant],
         className
       )}
@@ -241,6 +258,14 @@ export function Modal({
   /** Shown inside the dialog, since the page's own banner is behind it. */
   error?: string;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Move focus into the dialog when it opens and back where it was when it closes.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => before?.focus?.();
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -258,11 +283,13 @@ export function Modal({
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-[var(--brand-surface)] shadow-[var(--shadow)] sm:rounded-2xl",
+          "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl outline-none bg-[var(--brand-surface)] shadow-[var(--shadow)] sm:rounded-2xl",
           wide ? "sm:max-w-2xl" : "sm:max-w-md"
         )}
       >
@@ -272,7 +299,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid size-8 place-items-center rounded-lg text-[var(--brand-text-muted)] hover:bg-[var(--bg-2)]"
+            className="grid size-11 place-items-center rounded-lg text-[var(--brand-text-muted)] hover:bg-[var(--bg-2)] sm:size-8"
           >
             <X size={18} />
           </button>

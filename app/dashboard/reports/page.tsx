@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoadError } from "@/components/addon-ui";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import type { DashboardResult } from "@/lib/dashboard-queries";
 import { SkeletonChart } from "@/components/ui/Skeleton";
@@ -29,11 +30,14 @@ export default function ReportsPage() {
     loadReports();
   }, []);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   async function loadReports() {
     // Paint the last copy at once, then refresh it in the background.
     const cached = dashboardCached("reports");
     if (cached) buildReports(cached);
     const fresh = await dashboardGet("reports");
+    setLoadFailed(!fresh);
     // Keep the cached charts if the refresh fails.
     if (fresh || !cached) buildReports(fresh);
     else setLoading(false);
@@ -92,6 +96,7 @@ export default function ReportsPage() {
 
   return (
     <div>
+      {loadFailed && <LoadError what="reports" stale={!!dashboardCached("reports")} onRetry={loadReports} />}
       <div style={{ marginBottom: 24 }}>
         <h1
           style={{

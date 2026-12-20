@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoadError } from "@/components/addon-ui";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -25,6 +26,8 @@ export default function DashboardPage() {
     loading: true,
   });
   const user = useCurrentUser();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloads, setReloads] = useState(0);
   const { icalEnabled } = useAccountSettings();
 
   useEffect(() => {
@@ -47,9 +50,10 @@ export default function DashboardPage() {
       if (cached) apply(cached);
       const fresh = await dashboardGet("overview");
       if (fresh || !cached) apply(fresh);
+      setLoadFailed(!fresh);
     }
     loadStats();
-  }, []);
+  }, [reloads]);
 
   const cards: { label: string; value: string | number; icon: LucideIcon; tone: string }[] = [
     { label: "Units", value: stats.properties, icon: House, tone: "var(--violet)" },
@@ -75,6 +79,7 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
+      {loadFailed && <LoadError what="your dashboard" stale={!!dashboardCached("overview")} onRetry={() => setReloads((n) => n + 1)} />}
       <div className="mb-7">
         <h1 className="mb-1 text-2xl font-bold tracking-tight">
           Good {getGreeting()}, {user?.name?.split(" ")[0] ?? "there"}
