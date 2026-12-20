@@ -85,7 +85,7 @@ export default function LoginPage() {
       className="min-h-screen w-full flex flex-col items-center justify-center px-4 py-10 font-sans"
       style={{
         background:
-          "linear-gradient(160deg, var(--navy) 0%, #2f5d8c 45%, var(--blue) 100%)",
+          "linear-gradient(160deg, var(--navy) 0%, color-mix(in srgb, var(--navy) 55%, var(--blue)) 45%, var(--blue) 100%)",
       }}
     >
       {/* Logo */}

@@ -1,35 +1,35 @@
 import type { CSSProperties } from "react";
 
 export const ROLE_COLORS: Record<string, { bg: string; color: string }> = {
-  booker: { bg: "rgba(24,119,242,.14)", color: "#1877F2" },
-  auditor: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  housekeeping: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
-  owner: { bg: "rgba(108,92,231,.16)", color: "var(--violet)" },
-  ADMIN: { bg: "rgba(108,92,231,.16)", color: "var(--violet)" },
-  STAFF: { bg: "rgba(24,119,242,.14)", color: "#1877F2" },
+  booker: { bg: "var(--info-bg)", color: "var(--info-ink)" },
+  auditor: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  housekeeping: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  owner: { bg: "var(--note-bg)", color: "var(--note-ink)" },
+  ADMIN: { bg: "var(--note-bg)", color: "var(--note-ink)" },
+  STAFF: { bg: "var(--info-bg)", color: "var(--info-ink)" },
 };
 
 export const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  active: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
-  invited: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  revoked: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
-  PENDING: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  CONFIRMED: { bg: "rgba(108,92,231,.16)", color: "var(--violet)" },
-  CHECKED_IN: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
-  CHECKED_OUT: { bg: "var(--bg-2)", color: "var(--gray)" },
-  CANCELLED: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
-  PAID: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
-  PARTIAL: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  REFUNDED: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
+  active: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  invited: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  revoked: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
+  PENDING: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  CONFIRMED: { bg: "var(--note-bg)", color: "var(--note-ink)" },
+  CHECKED_IN: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  CHECKED_OUT: { bg: "var(--bg-2)", color: "var(--muted-ink)" },
+  CANCELLED: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
+  PAID: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  PARTIAL: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  REFUNDED: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
 };
 
 export const CATEGORY_COLORS: Record<string, { bg: string; color: string }> = {
-  general: { bg: "var(--bg-2)", color: "var(--gray)" },
-  cleaning: { bg: "rgba(24,119,242,.14)", color: "#1877F2" },
-  supplies: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  maintenance: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
-  laundry: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
-  other: { bg: "rgba(108,92,231,.16)", color: "var(--violet)" },
+  general: { bg: "var(--bg-2)", color: "var(--muted-ink)" },
+  cleaning: { bg: "var(--info-bg)", color: "var(--info-ink)" },
+  supplies: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  maintenance: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
+  laundry: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  other: { bg: "var(--note-bg)", color: "var(--note-ink)" },
 };
 
 export const FLAG_META: Record<string, { icon: string; label: string }> = {

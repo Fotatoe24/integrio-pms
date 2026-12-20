@@ -226,8 +226,8 @@ export default function IcalPage() {
                     style={{
                       fontSize: 11,
                       fontWeight: 700,
-                      color: "#155724",
-                      background: "#d4edda",
+                      color: "var(--ok-ink)",
+                      background: "var(--ok-bg)",
                       borderRadius: 20,
                       padding: "4px 10px",
                     }}
@@ -371,7 +371,7 @@ export default function IcalPage() {
                       )}
                     </>
                   ) : (
-                    <div style={{ fontSize: 13, color: "#aab4be" }}>
+                    <div style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>
                       No Airbnb iCal URL set.{" "}
                       <a
                         href="/dashboard/properties"

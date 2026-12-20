@@ -167,8 +167,8 @@ export default function ChangePasswordPage() {
             {error && (
               <div
                 style={{
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
+                  background: "var(--bad-bg)",
+                  border: "1px solid var(--bad-line)",
                   borderRadius: 8,
                   padding: "10px 14px",
                   fontSize: 13,
@@ -181,12 +181,12 @@ export default function ChangePasswordPage() {
             {success && (
               <div
                 style={{
-                  background: "#d4edda",
-                  border: "1px solid #c3e6cb",
+                  background: "var(--ok-bg)",
+                  border: "1px solid var(--ok-line)",
                   borderRadius: 8,
                   padding: "10px 14px",
                   fontSize: 13,
-                  color: "#155724",
+                  color: "var(--ok-ink)",
                 }}
               >
                 ✓ {success}

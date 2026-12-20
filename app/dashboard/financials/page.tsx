@@ -1,9 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoadError } from "@/components/addon-ui";
+import Link from "next/link";
+import { Check, CreditCard, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Btn,
+  Card,
+  EmptyState,
+  Field,
+  FilterChips,
+  LoadError,
+  Modal,
+  Notice,
+  PageHeader,
+  Pill,
+  Stat,
+  formatPeso,
+  inputClass,
+  type PillTone,
+} from "@/components/addon-ui";
 import { useConfirm, useToast } from "@/components/feedback";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
+import { formatDay } from "@/lib/booking-rates";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
 import { IncomeBySource, type IncomeData } from "@/components/IncomeBySource";
@@ -31,25 +49,31 @@ interface Booking {
   Property?: { name: string };
 }
 
-const TYPE_COLORS: Record<string, { bg: string; color: string }> = {
-  DOWNPAYMENT: { bg: "#dbeafe", color: "#1e40af" },
-  BALANCE: { bg: "#d1fae5", color: "#065f46" },
-  FULL: { bg: "#ede9fe", color: "#5b21b6" },
-  REFUND: { bg: "#fee2e2", color: "#991b1b" },
-};
+const PAYMENT_TYPES: { value: string; label: string; tone: PillTone }[] = [
+  { value: "DOWNPAYMENT", label: "Down payment", tone: "blue" },
+  { value: "BALANCE", label: "Balance", tone: "green" },
+  { value: "FULL", label: "Full payment", tone: "violet" },
+  { value: "REFUND", label: "Refund", tone: "danger" },
+];
 
-const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  PENDING: { bg: "#fff3cd", color: "#856404" },
-  PAID: { bg: "#d4edda", color: "#155724" },
-  OVERDUE: { bg: "#f8d7da", color: "#721c24" },
-  CANCELLED: { bg: "#e2e3e5", color: "#383d41" },
-};
+const PAYMENT_STATUSES: { value: string; label: string; tone: PillTone }[] = [
+  { value: "PENDING", label: "Pending", tone: "amber" },
+  { value: "PAID", label: "Paid", tone: "green" },
+  { value: "OVERDUE", label: "Overdue", tone: "danger" },
+  { value: "CANCELLED", label: "Cancelled", tone: "gray" },
+];
+
+const typeInfo = (t: string) => PAYMENT_TYPES.find((x) => x.value === t) ?? { value: t, label: t, tone: "gray" as const };
+const statusInfo = (s: string) => PAYMENT_STATUSES.find((x) => x.value === s) ?? { value: s, label: s, tone: "gray" as const };
+
+const EMPTY_FORM = { bookingId: "", type: "DOWNPAYMENT", amount: "", status: "PENDING", paidAt: "", notes: "" };
 
 export default function FinancialsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [income, setIncome] = useState<IncomeData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("ALL");
@@ -57,20 +81,11 @@ export default function FinancialsPage() {
   const confirm = useConfirm();
   const toast = useToast();
   const [error, setError] = useState("");
-  const [form, setForm] = useState({
-    bookingId: "",
-    type: "DOWNPAYMENT",
-    amount: "",
-    status: "PENDING",
-    paidAt: "",
-    notes: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   useEffect(() => {
     loadData();
   }, []);
-
-  const [loadFailed, setLoadFailed] = useState(false);
 
   async function loadData() {
     // Paint the last copy at once, then refresh it in the background.
@@ -92,14 +107,7 @@ export default function FinancialsPage() {
   }
 
   function openAdd() {
-    setForm({
-      bookingId: bookings[0]?.id || "",
-      type: "DOWNPAYMENT",
-      amount: "",
-      status: "PENDING",
-      paidAt: "",
-      notes: "",
-    });
+    setForm({ ...EMPTY_FORM, bookingId: bookings[0]?.id || "" });
     setEditingId(null);
     setError("");
     setShowForm(true);
@@ -158,7 +166,7 @@ export default function FinancialsPage() {
     const who = p?.Booking?.guestName ? `${p.Booking.guestName}'s ` : "";
     const ok = await confirm({
       title: `Delete ${who}payment?`,
-      body: p ? `${p.type} · ₱${Number(p.amount).toLocaleString("en-PH")}. This can't be undone.` : "This can't be undone.",
+      body: p ? `${typeInfo(p.type).label} · ${formatPeso(p.amount)}. This can't be undone.` : "This can't be undone.",
       confirmLabel: "Delete payment",
       danger: true,
     });
@@ -185,725 +193,177 @@ export default function FinancialsPage() {
     }
   }
 
-  const filtered =
-    filterStatus === "ALL"
-      ? payments
-      : payments.filter((p) => p.status === filterStatus);
+  const filtered = filterStatus === "ALL" ? payments : payments.filter((p) => p.status === filterStatus);
   const pager = usePagination(filtered, filterStatus);
 
-  // Summary stats
-  const totalIncome = payments
-    .filter((p) => p.status === "PAID" && p.type !== "REFUND")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
-  const totalPending = payments
-    .filter((p) => p.status === "PENDING")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
-  const totalOverdue = payments
-    .filter((p) => p.status === "OVERDUE")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
-  const totalRefunds = payments
-    .filter((p) => p.type === "REFUND" && p.status === "PAID")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
+  const sum = (keep: (p: Payment) => boolean) => payments.filter(keep).reduce((t, p) => t + Number(p.amount), 0);
+  const totalIncome = sum((p) => p.status === "PAID" && p.type !== "REFUND");
+  const totalPending = sum((p) => p.status === "PENDING");
+  const totalOverdue = sum((p) => p.status === "OVERDUE");
+  const totalRefunds = sum((p) => p.type === "REFUND" && p.status === "PAID");
+  const countOf = (s: string) => payments.filter((p) => p.status === s).length;
 
-  const summaryCards = [
-    {
-      label: "Total Income",
-      value: totalIncome,
-      color: "var(--green)",
-      icon: "💰",
-      prefix: "₱",
-    },
-    {
-      label: "Pending",
-      value: totalPending,
-      color: "#f39c12",
-      icon: "⏳",
-      prefix: "₱",
-    },
-    {
-      label: "Overdue",
-      value: totalOverdue,
-      color: "var(--danger)",
-      icon: "⚠️",
-      prefix: "₱",
-    },
-    {
-      label: "Refunds",
-      value: totalRefunds,
-      color: "var(--brand-text-muted)",
-      icon: "↩️",
-      prefix: "₱",
-    },
-  ];
+  const set = (k: keyof typeof EMPTY_FORM) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
     <div>
       {loadFailed && <LoadError what="finances" stale={payments.length > 0} onRetry={loadData} />}
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 12,
-          marginBottom: 24,
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: 24,
-              fontWeight: 700,
-              color: "var(--brand-text)",
-              marginBottom: 4,
-            }}
-          >
-            Financials
-          </h1>
-          <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
-            Track income, payments and receivables
-          </p>
-        </div>
-        <button
-          onClick={openAdd}
-          disabled={bookings.length === 0}
-          style={{
-            background: "var(--brand-gradient)",
-            color: "white",
-            border: "none",
-            borderRadius: 10,
-            padding: "10px 20px",
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: bookings.length === 0 ? "not-allowed" : "pointer",
-            opacity: bookings.length === 0 ? 0.5 : 1,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            boxShadow: "0 4px 16px rgba(44,181,176,0.3)",
-          }}
-        >
-          <span style={{ fontSize: 18 }}>+</span> Add Payment
-        </button>
-      </div>
+      <PageHeader
+        title="Financials"
+        subtitle="Track income, payments and receivables"
+        actions={
+          <Btn variant="primary" onClick={openAdd} disabled={bookings.length === 0}>
+            <Plus size={16} aria-hidden /> Add payment
+          </Btn>
+        }
+      />
 
-      {/* Summary cards */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: 16,
-          marginBottom: 28,
-        }}
-      >
-        {summaryCards.map((card) => (
-          <div
-            key={card.label}
-            style={{
-              background: "var(--popover)",
-              borderRadius: 16,
-              padding: "20px 24px",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-              borderTop: `4px solid ${card.color}`,
-            }}
-          >
-            <div style={{ fontSize: 24, marginBottom: 8 }}>{card.icon}</div>
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                color: "var(--brand-text)",
-                marginBottom: 2,
-              }}
-            >
-              {card.prefix}
-              {card.value.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-            </div>
-            <div
-              style={{
-                fontSize: 12,
-                color: "var(--brand-text-muted)",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-              }}
-            >
-              {card.label}
-            </div>
-          </div>
-        ))}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Total income" value={formatPeso(totalIncome)} tone="var(--ok-ink)" note="Paid, excluding refunds" />
+        <Stat label="Pending" value={formatPeso(totalPending)} tone="var(--warn-ink)" note={`${countOf("PENDING")} payments`} />
+        <Stat label="Overdue" value={formatPeso(totalOverdue)} tone="var(--bad-ink)" note={`${countOf("OVERDUE")} payments`} />
+        <Stat label="Refunds" value={formatPeso(totalRefunds)} tone="var(--muted-ink)" note="Paid out" />
       </div>
 
       {income && <IncomeBySource income={income} />}
 
-      {/* Filter tabs */}
-      <div
-        style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}
-      >
-        {["ALL", "PENDING", "PAID", "OVERDUE", "CANCELLED"].map((s) => (
-          <button
-            key={s}
-            onClick={() => setFilterStatus(s)}
-            style={{
-              padding: "6px 16px",
-              borderRadius: 20,
-              fontSize: 13,
-              fontWeight: 600,
-              border: filterStatus === s ? "none" : "1.5px solid var(--brand-border)",
-              background: filterStatus === s ? "var(--brand-primary)" : "var(--popover)",
-              color: filterStatus === s ? "white" : "var(--brand-text-muted)",
-              cursor: "pointer",
-            }}
-          >
-            {s === "ALL" ? "All" : s}
-          </button>
-        ))}
-      </div>
+      <h2 className="mb-3 mt-2 text-lg font-bold">Payments</h2>
+      <FilterChips
+        label="Filter payments by status"
+        value={filterStatus}
+        onChange={setFilterStatus}
+        options={[
+          { value: "ALL", label: "All", count: payments.length },
+          ...PAYMENT_STATUSES.map((s) => ({ value: s.value, label: s.label, count: countOf(s.value) })),
+        ]}
+      />
 
-      {/* No bookings warning */}
-      {!loading && bookings.length === 0 && (
-        <div
-          style={{
-            background: "#fff3cd",
-            border: "1px solid #ffc107",
-            borderRadius: 12,
-            padding: "14px 20px",
-            marginBottom: 24,
-            fontSize: 14,
-            color: "#856404",
-          }}
-        >
-          ⚠️ Add bookings first before recording payments.
-          <a
-            href="/dashboard/bookings"
-            style={{ color: "var(--brand-text)", fontWeight: 600, marginLeft: 8 }}
-          >
-            Go to Bookings →
-          </a>
-        </div>
+      {!loading && !loadFailed && bookings.length === 0 && (
+        <Notice tone="warn">
+          Add a booking first, then record its payments.{" "}
+          <Link href="/dashboard/bookings" className="font-semibold underline underline-offset-2">
+            Go to bookings
+          </Link>
+        </Notice>
       )}
 
-      {/* Payments list */}
       {loading ? (
         <SkeletonList rows={5} label="Loading payments" />
       ) : filtered.length === 0 ? (
-        <div
-          style={{
-            background: "var(--popover)",
-            borderRadius: 16,
-            padding: 60,
-            textAlign: "center",
-            boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-          }}
-        >
-          <div style={{ fontSize: 48, marginBottom: 16 }}>💳</div>
-          <h3 style={{ color: "var(--brand-text)", marginBottom: 8 }}>
-            No payments found
-          </h3>
-          <p style={{ color: "var(--brand-text-muted)", fontSize: 14 }}>
-            Record your first payment to start tracking financials
-          </p>
-        </div>
+        <Card>
+          <EmptyState icon={<CreditCard size={20} />} title={payments.length ? "No payments match" : "No payments yet"}>
+            {payments.length ? "Try another status." : "Record a payment to start tracking income."}
+          </EmptyState>
+        </Card>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {pager.pageItems.map((p) => (
-            <div
-              key={p.id}
-              style={{
-                background: "var(--popover)",
-                borderRadius: 16,
-                boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-                padding: "18px 24px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 12,
-                borderLeft: `4px solid ${STATUS_COLORS[p.status]?.bg}`,
-              }}
-            >
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    marginBottom: 4,
-                  }}
-                >
-                  <span
-                    style={{
-                      padding: "2px 10px",
-                      borderRadius: 12,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      background: TYPE_COLORS[p.type]?.bg,
-                      color: TYPE_COLORS[p.type]?.color,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                    }}
-                  >
-                    {p.type}
-                  </span>
-                  <span
-                    style={{
-                      padding: "2px 10px",
-                      borderRadius: 12,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      background: STATUS_COLORS[p.status]?.bg,
-                      color: STATUS_COLORS[p.status]?.color,
-                    }}
-                  >
-                    {p.status}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    fontWeight: 700,
-                    color: "var(--brand-text)",
-                    fontSize: 16,
-                    marginBottom: 2,
-                  }}
-                >
-                  ₱
-                  {Number(p.amount).toLocaleString("en-PH", {
-                    minimumFractionDigits: 2,
-                  })}
-                </div>
-                <div style={{ fontSize: 13, color: "var(--brand-text-muted)" }}>
-                  👤 {p.Booking?.guestName} · 🏠 {p.Booking?.Property?.name}
-                  {p.paidAt &&
-                    ` · Paid ${new Date(p.paidAt).toLocaleDateString("en-PH", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}`}
-                </div>
-                {p.notes && (
-                  <div style={{ fontSize: 12, color: "#aab4be", marginTop: 4 }}>
-                    📝 {p.notes}
+        <ul className="flex flex-col gap-3">
+          {pager.pageItems.map((p) => {
+            const type = typeInfo(p.type);
+            const status = statusInfo(p.status);
+            const who = p.Booking?.guestName || "Guest";
+            return (
+              <li key={p.id}>
+                <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+                  <div className="min-w-0 flex-1 basis-60">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                      <Pill tone={type.tone}>{type.label}</Pill>
+                      <Pill tone={status.tone}>{status.label}</Pill>
+                    </div>
+                    <p className="text-base font-bold">{formatPeso(p.amount)}</p>
+                    <p className="text-sm text-[var(--brand-text-muted)]">
+                      {who}
+                      {p.Booking?.Property?.name && ` · ${p.Booking.Property.name}`}
+                      {p.paidAt && ` · Paid ${formatDay(p.paidAt, { year: true, weekday: false })}`}
+                    </p>
+                    {p.notes && <p className="mt-1 text-xs text-[var(--brand-text-muted)]">{p.notes}</p>}
                   </div>
-                )}
-              </div>
-
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                {p.status === "PENDING" && (
-                  <button
-                    onClick={() => markPaid(p.id)}
-                    style={{
-                      padding: "6px 14px",
-                      borderRadius: 8,
-                      fontSize: 12,
-                      fontWeight: 600,
-                      border: "none",
-                      background: "#d4edda",
-                      color: "#155724",
-                      cursor: "pointer",
-                    }}
-                  >
-                    ✓ Mark Paid
-                  </button>
-                )}
-                <button
-                  onClick={() => openEdit(p)}
-                  style={{
-                    padding: "6px 14px",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    border: "1.5px solid var(--brand-border)",
-                    background: "var(--brand-surface)",
-                    color: "var(--brand-text)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(p.id)}
-                  style={{
-                    padding: "6px 14px",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    border: "1.5px solid #fecaca",
-                    background: "#fef2f2",
-                    color: "var(--danger)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {p.status === "PENDING" && (
+                      <Btn onClick={() => markPaid(p.id)} aria-label={`Mark ${who}'s payment paid`}>
+                        <Check size={15} aria-hidden /> Mark paid
+                      </Btn>
+                    )}
+                    <Btn onClick={() => openEdit(p)} aria-label={`Edit ${who}'s payment`}>
+                      <Pencil size={14} aria-hidden /> Edit
+                    </Btn>
+                    <Btn variant="danger" onClick={() => handleDelete(p.id)} aria-label={`Delete ${who}'s payment`}>
+                      <Trash2 size={14} aria-hidden /> Delete
+                    </Btn>
+                  </div>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
       )}
       {!loading && <Pagination pager={pager} noun="payments" />}
 
-      {/* Modal */}
       {showForm && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 200,
-            padding: 24,
-            overflowY: "auto",
-          }}
+        <Modal
+          title={editingId ? "Edit payment" : "Add payment"}
+          onClose={() => setShowForm(false)}
+          error={error}
+          footer={
+            <>
+              <Btn onClick={() => setShowForm(false)}>Cancel</Btn>
+              <Btn variant="primary" type="submit" form="payment-form" disabled={saving}>
+                {saving ? "Saving…" : editingId ? "Save changes" : "Add payment"}
+              </Btn>
+            </>
+          }
         >
-          <div
-            style={{
-              background: "var(--brand-surface)",
-              borderRadius: 20,
-              padding: 36,
-              width: "100%",
-              maxWidth: 500,
-              margin: "auto",
-              boxShadow: "0 32px 80px rgba(0,0,0,0.3)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: 28,
-              }}
-            >
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--brand-text)" }}>
-                {editingId ? "Edit Payment" : "Add Payment"}
-              </h2>
-              <button
-                onClick={() => setShowForm(false)}
-                style={{
-                  background: "var(--bg-2)",
-                  border: "none",
-                  borderRadius: 8,
-                  width: 32,
-                  height: 32,
-                  cursor: "pointer",
-                  fontSize: 18,
-                  color: "var(--brand-text-muted)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                ×
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleSave}
-              style={{ display: "flex", flexDirection: "column", gap: 16 }}
-            >
-              {/* Booking */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "var(--brand-text-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    marginBottom: 8,
-                  }}
-                >
-                  Booking *
-                </label>
-                <select
-                  value={form.bookingId}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, bookingId: e.target.value }))
-                  }
-                  required
-                  style={{
-                    width: "100%",
-                    padding: "11px 14px",
-                    border: "1.5px solid var(--brand-border)",
-                    borderRadius: 10,
-                    fontSize: 14,
-                    color: "var(--brand-text)",
-                    outline: "none",
-                    background: "var(--brand-surface)",
-                  }}
-                >
-                  {bookings.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.guestName} — {b.Property?.name} (
-                      {new Date(b.checkIn).toLocaleDateString("en-PH", {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                      )
+          <form id="payment-form" onSubmit={handleSave} className="flex flex-col gap-4">
+            <Field label="Booking">
+              <select value={form.bookingId} onChange={set("bookingId")} required className={inputClass}>
+                {bookings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.guestName} — {b.Property?.name} ({formatDay(b.checkIn, { weekday: false })})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Type">
+                <select value={form.type} onChange={set("type")} className={inputClass}>
+                  {PAYMENT_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              {/* Type + Amount */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "var(--brand-text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Type *
-                  </label>
-                  <select
-                    value={form.type}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, type: e.target.value }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "11px 14px",
-                      border: "1.5px solid var(--brand-border)",
-                      borderRadius: 10,
-                      fontSize: 14,
-                      color: "var(--brand-text)",
-                      outline: "none",
-                      background: "var(--brand-surface)",
-                    }}
-                  >
-                    {["DOWNPAYMENT", "BALANCE", "FULL", "REFUND"].map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "var(--brand-text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Amount (₱) *
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.amount}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, amount: e.target.value }))
-                    }
-                    required
-                    placeholder="0.00"
-                    style={{
-                      width: "100%",
-                      padding: "11px 14px",
-                      border: "1.5px solid var(--brand-border)",
-                      borderRadius: 10,
-                      fontSize: 14,
-                      color: "var(--brand-text)",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Status + Paid date */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "var(--brand-text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Status
-                  </label>
-                  <select
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, status: e.target.value }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "11px 14px",
-                      border: "1.5px solid var(--brand-border)",
-                      borderRadius: 10,
-                      fontSize: 14,
-                      color: "var(--brand-text)",
-                      outline: "none",
-                      background: "var(--brand-surface)",
-                    }}
-                  >
-                    {["PENDING", "PAID", "OVERDUE", "CANCELLED"].map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "var(--brand-text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Date Paid
-                  </label>
-                  <input
-                    type="date"
-                    value={form.paidAt}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, paidAt: e.target.value }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "11px 14px",
-                      border: "1.5px solid var(--brand-border)",
-                      borderRadius: 10,
-                      fontSize: 14,
-                      color: "var(--brand-text)",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Notes */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "var(--brand-text-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    marginBottom: 8,
-                  }}
-                >
-                  Notes
-                </label>
-                <textarea
-                  value={form.notes}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, notes: e.target.value }))
-                  }
-                  placeholder="Optional notes..."
-                  rows={2}
-                  style={{
-                    width: "100%",
-                    padding: "11px 14px",
-                    border: "1.5px solid var(--brand-border)",
-                    borderRadius: 10,
-                    fontSize: 14,
-                    color: "var(--brand-text)",
-                    outline: "none",
-                    resize: "vertical",
-                    fontFamily: "inherit",
-                  }}
+              </Field>
+              <Field label="Amount (₱)">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={form.amount}
+                  onChange={set("amount")}
+                  required
+                  placeholder="0.00"
+                  className={inputClass}
                 />
-              </div>
-
-              {error && (
-                <div
-                  style={{
-                    background: "#fef2f2",
-                    border: "1px solid #fecaca",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                    fontSize: 13,
-                    color: "var(--danger)",
-                  }}
-                >
-                  {error}
-                </div>
-              )}
-
-              <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  style={{
-                    flex: 1,
-                    padding: "12px",
-                    border: "1.5px solid var(--brand-border)",
-                    borderRadius: 10,
-                    background: "var(--brand-surface)",
-                    color: "var(--brand-text-muted)",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  style={{
-                    flex: 2,
-                    padding: "12px",
-                    background: "var(--brand-gradient)",
-                    border: "none",
-                    borderRadius: 10,
-                    color: "white",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    opacity: saving ? 0.7 : 1,
-                  }}
-                >
-                  {saving
-                    ? "Saving..."
-                    : editingId
-                    ? "Save Changes"
-                    : "Add Payment"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              </Field>
+              <Field label="Status">
+                <select value={form.status} onChange={set("status")} className={inputClass}>
+                  {PAYMENT_STATUSES.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Date paid">
+                <input type="date" value={form.paidAt} onChange={set("paidAt")} className={inputClass} />
+              </Field>
+            </div>
+            <Field label="Notes (optional)">
+              <textarea value={form.notes} onChange={set("notes")} rows={2} className={inputClass} />
+            </Field>
+          </form>
+        </Modal>
       )}
     </div>
   );

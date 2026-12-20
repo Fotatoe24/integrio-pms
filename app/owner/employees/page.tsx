@@ -1,10 +1,11 @@
 "use client";
 
+import { Btn, Field, Modal, Notice, inputClass } from "@/components/addon-ui";
 import React, { useState } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { useOwnerData } from "../OwnerDataContext";
 import { useConfirm, useToast } from "@/components/feedback";
-import { ROLE_COLORS, STATUS_COLORS, inputStyle, labelStyle, formatDateTime } from "../ownerStyles";
+import { ROLE_COLORS, STATUS_COLORS, formatDateTime } from "../ownerStyles";
 import { ROLES, Employee } from "../types";
 
 export default function OwnerEmployeesPage() {
@@ -80,28 +81,16 @@ export default function OwnerEmployeesPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button
+        <Btn
+          variant="primary"
           onClick={() => {
             setShowInviteForm(true);
             setInviteError("");
             setInviteSuccess("");
           }}
-          style={{
-            background: "var(--brand-primary)",
-            border: "1px solid var(--brand-primary)",
-            color: "white",
-            borderRadius: 12,
-            padding: "11px 20px",
-            fontSize: 14,
-            fontWeight: 700,
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
         >
-          <span style={{ fontSize: 18 }}>+</span> Invite Employee
-        </button>
+          <Plus size={16} aria-hidden /> Invite employee
+        </Btn>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -209,8 +198,8 @@ export default function OwnerEmployeesPage() {
                         borderRadius: 10,
                         fontSize: 12,
                         fontWeight: 700,
-                        border: "1px solid rgba(0,138,5,.3)",
-                        background: "rgba(0,138,5,.08)",
+                        border: "1px solid var(--ok-line)",
+                        background: "var(--ok-bg)",
                         color: "var(--green)",
                         cursor: "pointer",
                       }}
@@ -225,8 +214,8 @@ export default function OwnerEmployeesPage() {
                         borderRadius: 10,
                         fontSize: 12,
                         fontWeight: 700,
-                        border: "1px solid rgba(200,125,0,.3)",
-                        background: "rgba(200,125,0,.08)",
+                        border: "1px solid var(--warn-line)",
+                        background: "var(--warn-bg)",
                         color: "var(--amber)",
                         cursor: "pointer",
                       }}
@@ -264,110 +253,61 @@ export default function OwnerEmployeesPage() {
       </div>
 
       {showInviteForm && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.45)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 200,
-            padding: 24,
-          }}
-        >
-          <div style={{ background: "var(--brand-surface)", borderRadius: 20, padding: 36, width: "100%", maxWidth: 460, boxShadow: "var(--shadow)" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: "var(--brand-text)" }}>Invite Employee</h2>
-              <button
-                onClick={() => setShowInviteForm(false)}
-                style={{
-                  background: "var(--brand-bg)",
-                  border: "1px solid var(--brand-border)",
-                  borderRadius: "50%",
-                  width: 32,
-                  height: 32,
-                  cursor: "pointer",
-                  fontSize: 18,
-                  color: "var(--brand-text-muted)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+        <Modal
+          title="Invite an employee"
+          onClose={() => setShowInviteForm(false)}
+          error={inviteError}
+          footer={
+            <>
+              <Btn onClick={() => setShowInviteForm(false)}>{inviteSuccess ? "Done" : "Cancel"}</Btn>
+              <Btn
+                variant="primary"
+                onClick={handleInvite}
+                disabled={inviting || !inviteName.trim() || !inviteEmail.trim()}
               >
-                ×
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Full name *</label>
-                <input type="text" value={inviteName} onChange={(e) => setInviteName(e.target.value)} placeholder="Maria Santos" style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Email address *</label>
-                <input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="maria@example.com" style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Role *</label>
-                <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} style={inputStyle}>
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {r.charAt(0).toUpperCase() + r.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {inviteError && (
-                <div style={{ background: "color-mix(in srgb, var(--danger) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "var(--danger)" }}>
-                  {inviteError}
-                </div>
-              )}
-              {inviteSuccess && (
-                <div style={{ background: "rgba(0,138,5,.08)", border: "1px solid rgba(0,138,5,.3)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "var(--green)" }}>
-                  ✓ {inviteSuccess}
-                </div>
-              )}
-
-              <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-                <button
-                  onClick={() => setShowInviteForm(false)}
-                  style={{
-                    flex: 1,
-                    padding: 12,
-                    border: "1px solid var(--brand-border)",
-                    borderRadius: 12,
-                    background: "var(--brand-surface)",
-                    color: "var(--brand-text-muted)",
-                    fontSize: 14,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleInvite}
-                  disabled={inviting || !inviteName.trim() || !inviteEmail.trim()}
-                  style={{
-                    flex: 2,
-                    padding: 12,
-                    background: inviting || !inviteName.trim() || !inviteEmail.trim() ? "var(--brand-border)" : "var(--brand-primary)",
-                    border: "none",
-                    borderRadius: 12,
-                    color: inviting || !inviteName.trim() || !inviteEmail.trim() ? "var(--brand-text-muted)" : "white",
-                    fontSize: 14,
-                    fontWeight: 700,
-                    cursor: inviting || !inviteName.trim() || !inviteEmail.trim() ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {inviting ? "Sending invite..." : "Send invite"}
-                </button>
-              </div>
-            </div>
+                {inviting ? "Sending invite…" : "Send invite"}
+              </Btn>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <Field label="Full name">
+              <input
+                type="text"
+                autoComplete="off"
+                value={inviteName}
+                onChange={(e) => setInviteName(e.target.value)}
+                placeholder="Maria Santos"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Email address" hint="They get a link to set their own password.">
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="maria@example.com"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Role">
+              <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className={inputClass}>
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r.charAt(0).toUpperCase() + r.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {inviteSuccess && (
+              <Notice tone="ok" className="mb-0">
+                <span role="status">{inviteSuccess}</span>
+              </Notice>
+            )}
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

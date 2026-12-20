@@ -77,18 +77,18 @@ const CATEGORIES = [
 ];
 
 const CATEGORY_COLORS: Record<string, { bg: string; color: string }> = {
-  general: { bg: "#e2e3e5", color: "#383d41" },
-  cleaning: { bg: "#d1ecf1", color: "#0c5460" },
-  supplies: { bg: "#fff3cd", color: "#856404" },
-  maintenance: { bg: "#f8d7da", color: "#721c24" },
-  laundry: { bg: "#d4edda", color: "#155724" },
-  other: { bg: "#e8d5f5", color: "#5a2d82" },
+  general: { bg: "var(--bg-2)", color: "var(--muted-ink)" },
+  cleaning: { bg: "var(--info-bg)", color: "var(--info-ink)" },
+  supplies: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  maintenance: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
+  laundry: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  other: { bg: "var(--note-bg)", color: "var(--note-ink)" },
 };
 
 const PAYMENT_COLORS: Record<string, { bg: string; color: string }> = {
-  PAID: { bg: "#d4edda", color: "#155724" },
-  PARTIAL: { bg: "#fff3cd", color: "#856404" },
-  UNPAID: { bg: "#f8d7da", color: "#721c24" },
+  PAID: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  PARTIAL: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  UNPAID: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
 };
 
 function formatDate(iso: string) {
@@ -609,10 +609,10 @@ export default function HousekeepingPage() {
                                         padding: "2px 8px",
                                         borderRadius: 20,
                                         background: c.isToday
-                                          ? "#a3e635"
+                                          ? "var(--brand-accent)"
                                           : "var(--brand-border)",
                                         color: c.isToday
-                                          ? "#0a0a0c"
+                                          ? "#ffffff"
                                           : "var(--brand-text-muted)",
                                       }}
                                     >
@@ -763,9 +763,9 @@ export default function HousekeepingPage() {
                                     padding: "3px 10px",
                                     borderRadius: 20,
                                     background: c.isToday
-                                      ? "#a3e635"
-                                      : "#fff3cd",
-                                    color: c.isToday ? "#0a0a0c" : "#856404",
+                                      ? "var(--brand-accent)"
+                                      : "var(--warn-bg)",
+                                    color: c.isToday ? "#ffffff" : "var(--warn-ink)",
                                   }}
                                 >
                                   {c.isToday ? "TODAY" : "TOMORROW"}
@@ -923,8 +923,8 @@ export default function HousekeepingPage() {
                             style={{
                               marginTop: 16,
                               padding: "10px 14px",
-                              background: "#d4edda",
-                              color: "#155724",
+                              background: "var(--ok-bg)",
+                              color: "var(--ok-ink)",
                               borderRadius: 10,
                               fontSize: 13,
                               fontWeight: 600,
@@ -1192,8 +1192,8 @@ export default function HousekeepingPage() {
                               borderRadius: 8,
                               fontSize: 12,
                               fontWeight: 600,
-                              border: "1.5px solid #fecaca",
-                              background: "#fef2f2",
+                              border: "1.5px solid var(--bad-line)",
+                              background: "var(--bad-bg)",
                               color: "var(--danger)",
                               cursor: "pointer",
                             }}

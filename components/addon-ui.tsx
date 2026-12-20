@@ -42,14 +42,88 @@ export function AddonPage({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-[var(--brand-text-muted)]">{subtitle}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      </div>
+      <PageHeader title={title} subtitle={subtitle} actions={actions} />
       {children}
+    </div>
+  );
+}
+
+/** The title row every page starts with: heading, one line of context, actions on the right. */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-[var(--brand-text-muted)]">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/** A tinted notice inside a page: info, warn (needs attention), ok or bad. */
+export function Notice({
+  tone = "info",
+  className,
+  children,
+}: {
+  tone?: "info" | "warn" | "ok" | "bad";
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role={tone === "bad" ? "alert" : undefined}
+      className={cn("mb-4 rounded-xl border px-4 py-3 text-sm", className)}
+      style={{ background: `var(--${tone}-bg)`, borderColor: `var(--${tone}-line)`, color: `var(--${tone}-ink)` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Pill-shaped filter buttons; the chosen one is filled. Scrolls sideways on a phone. */
+export function FilterChips<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string; count?: number }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap" data-dense>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors sm:h-8 sm:px-3.5 sm:text-xs",
+              on
+                ? "border-transparent bg-[var(--brand-primary)] text-white"
+                : "border-[var(--line-2)] bg-[var(--brand-surface)] text-[var(--brand-text-muted)] hover:border-[var(--brand-accent)]"
+            )}
+          >
+            {o.label}
+            {o.count !== undefined && <span className="ml-1.5 opacity-70">{o.count}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
+import { Plus } from "lucide-react";
+import { Btn, Field, Modal, inputClass } from "@/components/addon-ui";
 import { useConfirm } from "@/components/feedback";
 import React, { useEffect, useState } from "react";
 import { useOwnerData } from "../OwnerDataContext";
-import { inputStyle, labelStyle, formatCurrency } from "../ownerStyles";
+import { formatCurrency } from "../ownerStyles";
 import { readCache, writeCache } from "@/lib/cache";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
@@ -243,26 +245,9 @@ export default function OwnerBillsPage() {
           </button>
         </div>
 
-        <button
-          onClick={() => setShowForm(true)}
-          disabled={properties.length === 0}
-          style={{
-            background: "var(--brand-primary)",
-            border: "1px solid var(--brand-primary)",
-            color: "white",
-            borderRadius: 12,
-            padding: "11px 20px",
-            fontSize: 14,
-            fontWeight: 700,
-            cursor: properties.length === 0 ? "not-allowed" : "pointer",
-            opacity: properties.length === 0 ? 0.5 : 1,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <span style={{ fontSize: 18 }}>+</span> Add Bill
-        </button>
+        <Btn variant="primary" onClick={() => setShowForm(true)} disabled={properties.length === 0}>
+          <Plus size={16} aria-hidden /> Add bill
+        </Btn>
       </div>
 
       {/* Summary cards */}
@@ -427,8 +412,8 @@ export default function OwnerBillsPage() {
                       padding: "2px 10px",
                       borderRadius: 999,
                       background: bill.paid
-                        ? "rgba(0,138,5,.13)"
-                        : "rgba(200,125,0,.15)",
+                        ? "var(--ok-bg)"
+                        : "var(--warn-bg)",
                       color: bill.paid ? "var(--green)" : "var(--amber)",
                     }}
                   >
@@ -466,263 +451,111 @@ export default function OwnerBillsPage() {
 
       {/* Add Bill modal */}
       {showForm && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.45)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 200,
-            padding: 24,
-          }}
+        <Modal
+          title={`Add bill · ${monthLabel(month)}`}
+          onClose={() => setShowForm(false)}
+          error={error}
+          footer={
+            <>
+              <Btn onClick={() => setShowForm(false)}>Cancel</Btn>
+              <Btn variant="primary" onClick={handleCreate} disabled={saving || !form.propertyId || !form.amountDue}>
+                {saving ? "Saving…" : "Add bill"}
+              </Btn>
+            </>
+          }
         >
-          <div
-            style={{
-              background: "var(--brand-surface)",
-              borderRadius: 20,
-              padding: 36,
-              width: "100%",
-              maxWidth: 480,
-              boxShadow: "var(--shadow)",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: 24,
-              }}
-            >
-              <h2
-                style={{
-                  fontSize: 20,
-                  fontWeight: 800,
-                  color: "var(--brand-text)",
-                }}
+          <div className="flex flex-col gap-4">
+            <Field label="Unit">
+              <select
+                value={form.propertyId}
+                onChange={(e) => setForm((f) => ({ ...f, propertyId: e.target.value }))}
+                className={inputClass}
               >
-                Add Bill — {monthLabel(month)}
-              </h2>
-              <button
-                onClick={() => setShowForm(false)}
-                style={{
-                  background: "var(--brand-bg)",
-                  border: "1px solid var(--brand-border)",
-                  borderRadius: "50%",
-                  width: 32,
-                  height: 32,
-                  cursor: "pointer",
-                  fontSize: 18,
-                  color: "var(--brand-text-muted)",
-                }}
-              >
-                ×
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Unit *</label>
-                <select
-                  value={form.propertyId}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, propertyId: e.target.value }))
-                  }
-                  style={inputStyle}
-                >
-                  {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.shortName || p.name}
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.shortName || p.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Bill type">
+                <select value={form.key} onChange={(e) => setForm((f) => ({ ...f, key: e.target.value }))} className={inputClass}>
+                  {COMMON_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {k.replace("_", " ")}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <label style={labelStyle}>Bill type *</label>
-                  <select
-                    value={form.key}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, key: e.target.value }))
-                    }
-                    style={inputStyle}
-                  >
-                    {COMMON_KEYS.map((k) => (
-                      <option key={k} value={k}>
-                        {k.replace("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Amount due (₱) *</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.amountDue}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, amountDue: e.target.value }))
-                    }
-                    placeholder="0.00"
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>Custom label</label>
+              </Field>
+              <Field label="Amount due (₱)">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={form.amountDue}
+                  onChange={(e) => setForm((f) => ({ ...f, amountDue: e.target.value }))}
+                  placeholder="0.00"
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <Field label="Custom label (optional)">
+              <input
+                type="text"
+                value={form.label}
+                onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
+                placeholder="e.g. Meralco — Unit 1116"
+                className={inputClass}
+              />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Due day of month">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="31"
+                  value={form.dueDay}
+                  onChange={(e) => setForm((f) => ({ ...f, dueDay: e.target.value }))}
+                  placeholder="e.g. 15"
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Account number">
                 <input
                   type="text"
-                  value={form.label}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, label: e.target.value }))
-                  }
-                  placeholder="e.g. Meralco — Unit 1116"
-                  style={inputStyle}
+                  value={form.accountNumber}
+                  onChange={(e) => setForm((f) => ({ ...f, accountNumber: e.target.value }))}
+                  className={inputClass}
                 />
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <label style={labelStyle}>Due day of month</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    value={form.dueDay}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, dueDay: e.target.value }))
-                    }
-                    placeholder="e.g. 15"
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle}>Account number</label>
-                  <input
-                    type="text"
-                    value={form.accountNumber}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, accountNumber: e.target.value }))
-                    }
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
-                  color: "var(--brand-text)",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={form.recurring}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, recurring: e.target.checked }))
-                  }
-                />
-                Recurs monthly (a reminder for next month — doesn&apos;t auto-create
-                it yet)
-              </label>
-
-              <div>
-                <label style={labelStyle}>Note</label>
-                <textarea
-                  value={form.note}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, note: e.target.value }))
-                  }
-                  rows={2}
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-              </div>
-
-              {error && (
-                <div
-                  style={{
-                    background: "color-mix(in srgb, var(--danger) 8%, transparent)",
-                    border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)",
-                    borderRadius: 10,
-                    padding: "10px 14px",
-                    fontSize: 13,
-                    color: "var(--danger)",
-                  }}
-                >
-                  {error}
-                </div>
-              )}
-
-              <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-                <button
-                  onClick={() => setShowForm(false)}
-                  style={{
-                    flex: 1,
-                    padding: 12,
-                    border: "1px solid var(--brand-border)",
-                    borderRadius: 12,
-                    background: "var(--brand-surface)",
-                    color: "var(--brand-text-muted)",
-                    fontSize: 14,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCreate}
-                  disabled={saving || !form.propertyId || !form.amountDue}
-                  style={{
-                    flex: 2,
-                    padding: 12,
-                    background:
-                      saving || !form.propertyId || !form.amountDue
-                        ? "var(--brand-border)"
-                        : "var(--brand-primary)",
-                    border: "none",
-                    borderRadius: 12,
-                    color:
-                      saving || !form.propertyId || !form.amountDue
-                        ? "var(--brand-text-muted)"
-                        : "white",
-                    fontSize: 14,
-                    fontWeight: 700,
-                    cursor:
-                      saving || !form.propertyId || !form.amountDue
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
-                >
-                  {saving ? "Saving..." : "Add bill"}
-                </button>
-              </div>
+              </Field>
             </div>
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-[var(--brand-accent)]"
+                checked={form.recurring}
+                onChange={(e) => setForm((f) => ({ ...f, recurring: e.target.checked }))}
+              />
+              <span>
+                Recurs monthly
+                <span className="block text-xs text-[var(--brand-text-muted)]">
+                  A reminder for next month. It isn&apos;t created for you yet.
+                </span>
+              </span>
+            </label>
+            <Field label="Note (optional)">
+              <textarea
+                value={form.note}
+                onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+                rows={2}
+                className={inputClass}
+              />
+            </Field>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
@@ -771,8 +604,8 @@ const primaryBtnStyle: React.CSSProperties = {
   borderRadius: 10,
   fontSize: 12,
   fontWeight: 700,
-  border: "1px solid rgba(0,138,5,.3)",
-  background: "rgba(0,138,5,.08)",
+  border: "1px solid var(--ok-line)",
+  background: "var(--ok-bg)",
   color: "var(--green)",
   cursor: "pointer",
 };

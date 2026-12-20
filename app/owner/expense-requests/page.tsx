@@ -39,8 +39,8 @@ interface ExpenseRequest {
 }
 
 const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  PENDING: { bg: "rgba(200,125,0,.15)", color: "var(--amber)" },
-  APPROVED: { bg: "rgba(0,138,5,.13)", color: "var(--green)" },
+  PENDING: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  APPROVED: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
   REJECTED: { bg: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" },
 };
 
@@ -139,8 +139,8 @@ export default function OwnerExpenseRequestsPage() {
       {note && (
         <div
           style={{
-            background: "rgba(200,125,0,.08)",
-            border: "1px solid rgba(200,125,0,.25)",
+            background: "var(--warn-bg)",
+            border: "1px solid var(--warn-line)",
             borderRadius: 12,
             padding: "14px 18px",
             fontSize: 13,
@@ -424,8 +424,8 @@ export default function OwnerExpenseRequestsPage() {
                           borderRadius: 10,
                           fontSize: 13,
                           fontWeight: 700,
-                          border: "1px solid rgba(0,138,5,.3)",
-                          background: "rgba(0,138,5,.08)",
+                          border: "1px solid var(--ok-line)",
+                          background: "var(--ok-bg)",
                           color: "var(--green)",
                           cursor: "pointer",
                         }}

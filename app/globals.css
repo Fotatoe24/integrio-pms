@@ -88,6 +88,25 @@
   --brand-accent: var(--teal);
   --brand-gradient: linear-gradient(135deg, var(--navy), var(--teal));
 
+  /* ── Status tones: tinted fill, border and readable text ─────────
+     Mixed from the palette, so they follow light and dark mode.
+     Use these instead of hard-coded badge colours. */
+  --ok-ink: color-mix(in srgb, var(--green) 72%, var(--ink));
+  --ok-bg: color-mix(in srgb, var(--green) 13%, var(--card));
+  --ok-line: color-mix(in srgb, var(--green) 35%, var(--card));
+  --warn-ink: color-mix(in srgb, var(--amber) 78%, var(--ink));
+  --warn-bg: color-mix(in srgb, var(--amber) 13%, var(--card));
+  --warn-line: color-mix(in srgb, var(--amber) 38%, var(--card));
+  --bad-ink: color-mix(in srgb, var(--danger) 80%, var(--ink));
+  --bad-bg: color-mix(in srgb, var(--danger) 11%, var(--card));
+  --bad-line: color-mix(in srgb, var(--danger) 32%, var(--card));
+  --info-ink: color-mix(in srgb, var(--blue) 70%, var(--ink));
+  --info-bg: color-mix(in srgb, var(--blue) 13%, var(--card));
+  --info-line: color-mix(in srgb, var(--blue) 35%, var(--card));
+  --note-ink: color-mix(in srgb, var(--violet) 80%, var(--ink));
+  --note-bg: color-mix(in srgb, var(--violet) 13%, var(--card));
+  --muted-ink: color-mix(in srgb, var(--gray) 75%, var(--ink));
+
   /* ── shadcn/tailwind token mapping ───────────────────────────── */
   --background: var(--bg);
   --foreground: var(--ink);

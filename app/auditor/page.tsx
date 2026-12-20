@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { requireRole, IntegrioUser } from "@/lib/session";
 import { expenseNotes as notesApi } from "@/lib/expense-notes-client";
 import { useToast } from "@/components/feedback";
+import { Plus } from "lucide-react";
+import { Btn, Field, Modal, inputClass } from "@/components/addon-ui";
 import { readCache, writeCache } from "@/lib/cache";
 import { SkeletonList, SkeletonStats } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
@@ -72,23 +74,23 @@ const BOOKING_STATUSES = [
 const PAYMENT_STATUSES = ["PENDING", "PAID", "PARTIAL", "REFUNDED"];
 
 const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  PENDING: { bg: "#fff3cd", color: "#856404" },
-  CONFIRMED: { bg: "#d1ecf1", color: "#0c5460" },
-  CHECKED_IN: { bg: "#d4edda", color: "#155724" },
-  CHECKED_OUT: { bg: "#e2e3e5", color: "#383d41" },
-  CANCELLED: { bg: "#f8d7da", color: "#721c24" },
-  PAID: { bg: "#d4edda", color: "#155724" },
-  PARTIAL: { bg: "#fff3cd", color: "#856404" },
-  REFUNDED: { bg: "#f8d7da", color: "#721c24" },
+  PENDING: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  CONFIRMED: { bg: "var(--info-bg)", color: "var(--info-ink)" },
+  CHECKED_IN: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  CHECKED_OUT: { bg: "var(--bg-2)", color: "var(--muted-ink)" },
+  CANCELLED: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
+  PAID: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  PARTIAL: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  REFUNDED: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
 };
 
 const CATEGORY_COLORS: Record<string, { bg: string; color: string }> = {
-  general: { bg: "#e2e3e5", color: "#383d41" },
-  cleaning: { bg: "#d1ecf1", color: "#0c5460" },
-  supplies: { bg: "#fff3cd", color: "#856404" },
-  maintenance: { bg: "#f8d7da", color: "#721c24" },
-  laundry: { bg: "#d4edda", color: "#155724" },
-  other: { bg: "#e8d5f5", color: "#5a2d82" },
+  general: { bg: "var(--bg-2)", color: "var(--muted-ink)" },
+  cleaning: { bg: "var(--info-bg)", color: "var(--info-ink)" },
+  supplies: { bg: "var(--warn-bg)", color: "var(--warn-ink)" },
+  maintenance: { bg: "var(--bad-bg)", color: "var(--bad-ink)" },
+  laundry: { bg: "var(--ok-bg)", color: "var(--ok-ink)" },
+  other: { bg: "var(--note-bg)", color: "var(--note-ink)" },
 };
 
 // Inline style objects used by the edit form and the Add Expense modal.
@@ -102,16 +104,6 @@ const inputStyle: React.CSSProperties = {
   outline: "none",
   fontFamily: "inherit",
   background: "var(--popover)",
-};
-
-const labelStyle: React.CSSProperties = {
-  display: "block",
-  fontSize: 12,
-  fontWeight: 600,
-  color: "var(--brand-text-muted)",
-  marginBottom: 6,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
 };
 
 const filterInputStyle: React.CSSProperties = {
@@ -435,26 +427,9 @@ export default function AuditorPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setShowExpenseForm(true)}
-            style={{
-              background: "var(--brand-gradient)",
-              color: "white",
-              border: "none",
-              borderRadius: 10,
-              padding: "10px 20px",
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              boxShadow: "0 4px 16px rgba(44,181,176,0.3)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <span style={{ fontSize: 18 }}>+</span> Add Expense
-          </button>
+          <Btn variant="primary" onClick={() => setShowExpenseForm(true)}>
+            <Plus size={16} aria-hidden /> Add expense
+          </Btn>
         </div>
 
         {/* Filter bar */}
@@ -642,7 +617,7 @@ export default function AuditorPage() {
                     minimumFractionDigits: 2,
                   })}`,
                   sub: "Paid payments (filtered)",
-                  bg: "#d4edda",
+                  bg: "var(--ok-bg)",
                 },
                 {
                   label: "Total expenses",
@@ -650,7 +625,7 @@ export default function AuditorPage() {
                     minimumFractionDigits: 2,
                   })}`,
                   sub: `${filteredExpenses.length} entries`,
-                  bg: "#f8d7da",
+                  bg: "var(--bad-bg)",
                 },
                 {
                   label: "Pending collection",
@@ -658,7 +633,7 @@ export default function AuditorPage() {
                     minimumFractionDigits: 2,
                   })}`,
                   sub: "Unpaid payments (filtered)",
-                  bg: "#fff3cd",
+                  bg: "var(--warn-bg)",
                 },
                 {
                   label: "Net income",
@@ -666,7 +641,7 @@ export default function AuditorPage() {
                     minimumFractionDigits: 2,
                   })}`,
                   sub: "Income minus expenses",
-                  bg: netIncome >= 0 ? "#d1ecf1" : "#f8d7da",
+                  bg: netIncome >= 0 ? "var(--info-bg)" : "var(--bad-bg)",
                 },
               ].map((stat) => (
                 <div
@@ -1178,7 +1153,7 @@ export default function AuditorPage() {
                                   borderRadius: 8,
                                   fontSize: 12,
                                   fontWeight: 600,
-                                  border: "1.5px solid #fecaca",
+                                  border: "1.5px solid var(--bad-line)",
                                   background: "var(--brand-surface, white)",
                                   color: "var(--danger)",
                                   cursor: "pointer",
@@ -1497,194 +1472,54 @@ export default function AuditorPage() {
 
       {/* Add Expense Modal */}
       {showExpenseForm && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.7)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 200,
-            padding: 24,
-          }}
+        <Modal
+          title="Add expense"
+          onClose={() => setShowExpenseForm(false)}
+          error={expError}
+          footer={
+            <>
+              <Btn onClick={() => setShowExpenseForm(false)}>Cancel</Btn>
+              <Btn variant="primary" onClick={handleAddExpense} disabled={expSaving || !expContent.trim()}>
+                {expSaving ? "Saving…" : "Save expense"}
+              </Btn>
+            </>
+          }
         >
-          <div
-            style={{
-              background: "var(--brand-surface, white)",
-              borderRadius: 20,
-              padding: 36,
-              width: "100%",
-              maxWidth: 480,
-              boxShadow: "0 32px 80px rgba(0,0,0,0.3)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: 28,
-              }}
-            >
-              <h2
-                style={{
-                  fontSize: 20,
-                  fontWeight: 700,
-                  color: "var(--brand-text)",
-                }}
-              >
-                Add Expense
-              </h2>
-              <button
-                onClick={() => setShowExpenseForm(false)}
-                style={{
-                  background: "var(--brand-surface, white)",
-                  border: "none",
-                  borderRadius: 8,
-                  width: 32,
-                  height: 32,
-                  cursor: "pointer",
-                  fontSize: 18,
-                  color: "var(--brand-text)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                X
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Description *</label>
-                <textarea
-                  value={expContent}
-                  onChange={(e) => setExpContent(e.target.value)}
-                  placeholder="Describe the expense..."
-                  rows={3}
-                  style={{
-                    ...inputStyle,
-                    resize: "vertical",
-                    color: "var(--brand-text)",
-                  }}
-                  onFocus={(e) =>
-                    (e.currentTarget.style.borderColor =
-                      "var(--brand-primary)")
-                  }
-                  onBlur={(e) =>
-                    (e.currentTarget.style.borderColor =
-                      "var(--brand-border)")
-                  }
+          <div className="flex flex-col gap-4">
+            <Field label="Description">
+              <textarea
+                value={expContent}
+                onChange={(e) => setExpContent(e.target.value)}
+                placeholder="What was it for?"
+                rows={3}
+                className={inputClass}
+              />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Category">
+                <select value={expCategory} onChange={(e) => setExpCategory(e.target.value)} className={inputClass}>
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c.charAt(0).toUpperCase() + c.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Amount (₱)">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={expAmount}
+                  onChange={(e) => setExpAmount(e.target.value)}
+                  className={inputClass}
                 />
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <label style={labelStyle}>Category</label>
-                  <select
-                    value={expCategory}
-                    onChange={(e) => setExpCategory(e.target.value)}
-                    style={inputStyle}
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c.charAt(0).toUpperCase() + c.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Amount (₱)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={expAmount}
-                    onChange={(e) => setExpAmount(e.target.value)}
-                    style={inputStyle}
-                    onFocus={(e) =>
-                      (e.currentTarget.style.borderColor = "var(--brand-accent)")
-                    }
-                    onBlur={(e) =>
-                      (e.currentTarget.style.borderColor = "var(--brand-border)")
-                    }
-                  />
-                </div>
-              </div>
-
-              {expError && (
-                <div
-                  style={{
-                    background: "color-mix(in srgb, var(--danger) 12%, transparent)",
-                    border: "1px solid #fecaca",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                    fontSize: 13,
-                    color: "var(--danger)",
-                  }}
-                >
-                  {expError}
-                </div>
-              )}
-
-              <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-                <button
-                  onClick={() => setShowExpenseForm(false)}
-                  style={{
-                    flex: 1,
-                    padding: 12,
-                    border: "1.5px solid var(--brand-border)",
-                    borderRadius: 10,
-                    background: "var(--brand-surface, white)",
-                    color: "var(--brand-text-muted)",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleAddExpense}
-                  disabled={expSaving || !expContent.trim()}
-                  style={{
-                    flex: 2,
-                    padding: 12,
-                    background:
-                      expSaving || !expContent.trim()
-                        ? "var(--brand-border)"
-                        : "var(--brand-gradient)",
-                    border: "none",
-                    borderRadius: 10,
-                    color:
-                      expSaving || !expContent.trim() ? "var(--brand-text-muted)" : "white",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor:
-                      expSaving || !expContent.trim()
-                        ? "not-allowed"
-                        : "pointer",
-                    boxShadow:
-                      expSaving || !expContent.trim()
-                        ? "none"
-                        : "0 4px 16px rgba(44,181,176,0.3)",
-                  }}
-                >
-                  {expSaving ? "Saving..." : "Save Expense"}
-                </button>
-              </div>
+              </Field>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       <style>{`
