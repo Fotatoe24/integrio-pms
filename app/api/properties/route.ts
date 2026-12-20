@@ -6,7 +6,8 @@
 //
 // The account comes from the auth cookie, never from the request body, and
 // edits/deletes only touch properties that account owns. Anyone who can open
-// /dashboard/properties (owners and their staff, bookers included) can use it.
+// /dashboard/properties (owners and their staff, bookers included) can edit a
+// unit, but only owners can add or delete one.
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canAccess, isOwnerRole } from "@/lib/roles";
@@ -25,6 +26,11 @@ async function authorize(req: NextRequest): Promise<Account | NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   return account;
+}
+
+function ownersOnly(account: Account, action: string): NextResponse | null {
+  if (isOwnerRole(account.role)) return null;
+  return NextResponse.json({ error: `Only the owner can ${action} units.` }, { status: 403 });
 }
 
 function readFields(body: Record<string, unknown>): Fields | string {
@@ -54,6 +60,8 @@ const FILLERS: Record<string, () => string> = {
 export async function POST(req: NextRequest) {
   const account = await authorize(req);
   if (account instanceof NextResponse) return account;
+  const denied = ownersOnly(account, "add");
+  if (denied) return denied;
 
   const fields = readFields(await req.json().catch(() => ({})));
   if (typeof fields === "string") return NextResponse.json({ error: fields }, { status: 400 });
@@ -110,6 +118,8 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const account = await authorize(req);
   if (account instanceof NextResponse) return account;
+  const denied = ownersOnly(account, "delete");
+  if (denied) return denied;
 
   const id = req.nextUrl.searchParams.get("id");
   if (!(await ownsProperty(account.ownerId, id))) return notFound("Unit not found");

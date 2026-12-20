@@ -7,6 +7,8 @@ import { useConfirm, useToast } from "@/components/feedback";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonCards } from "@/components/ui/Skeleton";
 import { useAccountSettings } from "@/lib/features";
+import { useCurrentUser } from "@/lib/session";
+import { isOwnerRole } from "@/lib/roles";
 
 interface Property {
   id: string;
@@ -24,6 +26,7 @@ export default function PropertiesPage() {
   const ask = useConfirm();
   const toast = useToast();
   const { icalEnabled } = useAccountSettings();
+  const isOwner = isOwnerRole(useCurrentUser()?.role);
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -140,9 +143,11 @@ export default function PropertiesPage() {
         title="Units"
         subtitle={`${properties.length} unit${properties.length !== 1 ? "s" : ""} registered`}
         actions={
-          <Btn variant="primary" onClick={openAdd}>
-            <Plus size={16} aria-hidden /> Add unit
-          </Btn>
+          isOwner && (
+            <Btn variant="primary" onClick={openAdd}>
+              <Plus size={16} aria-hidden /> Add unit
+            </Btn>
+          )
         }
       />
 
@@ -151,10 +156,16 @@ export default function PropertiesPage() {
       ) : properties.length === 0 ? (
         <Card>
           <EmptyState icon={<Home size={20} />} title="No units yet">
-            <p>Add your first unit to start taking bookings.</p>
-            <Btn variant="primary" onClick={openAdd} className="mt-4">
-              <Plus size={16} aria-hidden /> Add unit
-            </Btn>
+            {isOwner ? (
+              <>
+                <p>Add your first unit to start taking bookings.</p>
+                <Btn variant="primary" onClick={openAdd} className="mt-4">
+                  <Plus size={16} aria-hidden /> Add unit
+                </Btn>
+              </>
+            ) : (
+              <p>The owner hasn&apos;t added any units yet.</p>
+            )}
           </EmptyState>
         </Card>
       ) : (
@@ -180,16 +191,18 @@ export default function PropertiesPage() {
                     >
                       <Pencil size={15} aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(p.id)}
-                      aria-label={`Delete ${p.name}`}
-                      title="Delete"
-                      disabled={deleting === p.id}
-                      className="grid size-11 place-items-center rounded-lg bg-white/10 text-[color-mix(in_srgb,var(--danger)_60%,white)] hover:bg-white/20 disabled:opacity-50 sm:size-9"
-                    >
-                      <Trash2 size={15} aria-hidden />
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(p.id)}
+                        aria-label={`Delete ${p.name}`}
+                        title="Delete"
+                        disabled={deleting === p.id}
+                        className="grid size-11 place-items-center rounded-lg bg-white/10 text-[color-mix(in_srgb,var(--danger)_60%,white)] hover:bg-white/20 disabled:opacity-50 sm:size-9"
+                      >
+                        <Trash2 size={15} aria-hidden />
+                      </button>
+                    )}
                   </div>
                 </div>
 

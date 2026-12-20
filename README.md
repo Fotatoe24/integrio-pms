@@ -56,8 +56,8 @@ editor, in filename order. All of them are safe to run again.
 | Role | Home | Notes |
 | --- | --- | --- |
 | Platform admin (`SUPER_ADMIN`) | `/admin` | Manages every account and user. Grant only in SQL. |
-| Owner (`owner`, `OWNER_ADMIN`, `ADMIN`) | `/owner` | One business account. |
-| Booker / staff | `/dashboard` | Also `/pos`, `/banquets` and `/inventory` when those add-ons are on. |
+| Owner (`owner`, `OWNER_ADMIN`, `ADMIN`) | `/owner` | One business account. Only owners add or delete units. |
+| Booker / staff | `/dashboard` | Also `/pos`, `/banquets` and `/inventory` when those add-ons are on. Can edit units but not add or delete them. |
 | Auditor | `/auditor` | |
 | Housekeeping | `/housekeeping` | |
 
