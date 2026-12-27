@@ -17,6 +17,7 @@ const PUBLIC_ROUTES = [
   "/api/ical", // per-property feed, protected by its token
   "/api/cron", // protected by CRON_SECRET
   "/api/bot", // called by the external booking bot
+  "/api/health", // Parola uptime monitor; returns only {"status":"ok"|"error"}
 ];
 
 function isPublic(pathname: string) {
