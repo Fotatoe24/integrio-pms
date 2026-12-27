@@ -3,8 +3,9 @@
 // form (to warn while it's being filled in). Times are absolute instants
 // (ISO strings with an offset, as stored in Booking.checkIn / checkOut).
 //
-// A unit holds one Day (Short) and one Night (Short) stay at once; a Long
-// stay takes both.
+// A unit holds one Day (Short) and one Night (Short) stay at once. Any other
+// stay (Long, Custom, or one with no stay type, such as an Airbnb import)
+// takes the whole unit, and two stays of the same short kind never share it.
 
 export interface ConflictBooking {
   id: string;
@@ -30,7 +31,14 @@ export function isActiveStay(status: string) {
   return status !== "CANCELLED" && status !== "CHECKED_OUT";
 }
 
-const isLong = (stayType: string | null | undefined) => (stayType ?? "").toLowerCase().includes("long");
+/** "day" or "night" for the short stay types; null for anything that takes the whole unit. */
+function shortKind(stayType: string | null | undefined): "day" | "night" | null {
+  const s = (stayType ?? "").trim().toLowerCase();
+  if (!s.includes("(short)")) return null;
+  if (s.startsWith("day")) return "day";
+  if (s.startsWith("night")) return "night";
+  return null;
+}
 
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
@@ -50,9 +58,10 @@ export function bookingConflict(input: ConflictInput, bookings: ConflictBooking[
   });
   if (overlapping.length === 0) return "";
 
-  if (isLong(input.stayType) || overlapping.some((b) => isLong(b.stayType))) {
-    const c = overlapping[0];
-    return `Fully booked: clashes with ${c.guestName} (${shortDate(c.checkIn)} – ${shortDate(c.checkOut)}).`;
+  const kind = shortKind(input.stayType);
+  const blocker = overlapping.find((b) => !kind || shortKind(b.stayType) !== (kind === "day" ? "night" : "day"));
+  if (blocker) {
+    return `Fully booked: clashes with ${blocker.guestName} (${shortDate(blocker.checkIn)} – ${shortDate(blocker.checkOut)}).`;
   }
   if (overlapping.length >= 2) return "Fully booked: a Day and a Night stay already cover these dates.";
   return "";

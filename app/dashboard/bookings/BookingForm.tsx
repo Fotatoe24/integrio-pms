@@ -94,7 +94,8 @@ function blankForm(properties: Property[], receivers: Receiver[]): FormState {
 function formFromBooking(b: Booking, receivers: Receiver[]): FormState {
   const who = receivers[0]?.name ?? "";
   const row = (type: string, method: string): PayRow => {
-    const p = b.Payment?.find((x) => x.type === type);
+    // Only paid ones: pending or overdue payments are handled in Financials.
+    const p = b.Payment?.find((x) => x.type === type && (!x.status || x.status === "PAID"));
     return {
       amount: p ? Number(p.amount) : 0,
       date: p?.paidAt ? manilaDate(p.paidAt) : "",
@@ -318,7 +319,7 @@ export function BookingForm({
       paidAt: form.pay[r.key].date,
       method: form.pay[r.key].method,
       receivedBy: form.pay[r.key].receivedBy,
-    })).filter((p) => p.amount > 0);
+    })).filter((p) => p.amount > 0 || editingId);
     try {
       const res = await fetch("/api/bookings", {
         method: editingId ? "PATCH" : "POST",

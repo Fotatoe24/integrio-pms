@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { isIcalEnabled } from "@/lib/server-session";
+import { addDays, manilaDate } from "@/lib/booking-rates";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -60,14 +61,9 @@ export async function GET(
   const now = new Date();
   const dtstamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
-  // Format as all-day DATE (Airbnb prefers this)
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}${m}${day}`;
-  };
+  // All-day dates (Airbnb prefers these), by the Manila calendar: the server
+  // runs in UTC, where a 7 AM checkout is still the day before.
+  const ymd = (iso: string) => iso.replace(/-/g, "");
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
@@ -75,27 +71,25 @@ export async function GET(
     "PRODID:-//Integrio PMS//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${property.name}`,
+    `X-WR-CALNAME:${String(property.name).replace(/[\r\n]+/g, " ")}`,
     "X-WR-TIMEZONE:Asia/Manila",
   ];
 
   for (const b of bookings || []) {
-    const start = formatDate(b.checkIn);
-    const end = formatDate(b.checkOut);
-
-    // Skip invalid bookings where end <= start
-    if (end <= start) {
-      console.warn(
-        `Skipping booking ${b.id}: DTEND ${end} is not after DTSTART ${start}`
-      );
-      continue;
-    }
+    if (!b.checkIn || !b.checkOut) continue;
+    const startDay = manilaDate(b.checkIn);
+    let endDay = manilaDate(b.checkOut);
+    if (endDay < startDay) continue; // bad row
+    // A Day stay starts and ends on the same date: block that whole day.
+    if (endDay === startDay) endDay = addDays(startDay, 1);
+    const start = ymd(startDay);
+    const end = ymd(endDay);
 
     lines.push("BEGIN:VEVENT");
     lines.push(`UID:${b.id}@integrio-pms`);
     lines.push(`DTSTAMP:${dtstamp}`);
-    lines.push(`DTSTART;VALUE=DATE:${formatDate(b.checkIn)}`);
-    lines.push(`DTEND;VALUE=DATE:${formatDate(b.checkOut)}`);
+    lines.push(`DTSTART;VALUE=DATE:${start}`);
+    lines.push(`DTEND;VALUE=DATE:${end}`);
     lines.push(`SUMMARY:Blocked`);
     lines.push(`STATUS:CONFIRMED`);
     lines.push("TRANSP:OPAQUE");
@@ -110,7 +104,9 @@ export async function GET(
   return new NextResponse(ics, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${property.name}.ics"`,
+      // Header values must be plain ASCII: a unit name with "’" or an emoji
+      // would otherwise make this route fail.
+      "Content-Disposition": `attachment; filename="calendar.ics"; filename*=UTF-8''${encodeURIComponent(`${property.name}.ics`)}`,
       "Cache-Control": "no-cache, no-store, must-revalidate",
     },
   });

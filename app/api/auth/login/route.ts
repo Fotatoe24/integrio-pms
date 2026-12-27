@@ -26,10 +26,13 @@ export async function POST(req: NextRequest) {
     if (await overLimit([{ key: ipKey, max: 30, windowMs: WINDOW }, { key: idKey, max: 10, windowMs: WINDOW }])) {
       return NextResponse.json({ error: TOO_MANY }, { status: 429 })
     }
+    // Older rows may hold mixed-case emails, so match the email case-insensitively
+    // (with LIKE's wildcards escaped, so it's still an exact match).
+    const pattern = identifier.replace(/[\\%_]/g, (c: string) => `\\${c}`)
     let { data: user, error } = await supabaseAdmin
       .from('User')
       .select('*')
-      .eq('email', identifier)
+      .ilike('email', pattern)
       .limit(1)
       .maybeSingle()
     if (!error && !user) {

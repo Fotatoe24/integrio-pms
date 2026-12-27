@@ -12,7 +12,7 @@ import { canAccess } from "@/lib/roles";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { getAccount, notFound, notSignedIn, ownsProperty, type Account } from "@/lib/server-session";
 import { bookingInAccount } from "@/lib/booking-access";
-import { bookingConflict, type ConflictBooking } from "@/lib/booking-conflict";
+import { bookingConflict, isActiveStay, type ConflictBooking } from "@/lib/booking-conflict";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +70,7 @@ function readBooking(b: Record<string, unknown>): BookingRow | string {
   if (!propertyId) return "Choose a unit.";
   if (!guestName) return "Guest name is required.";
   if (!checkIn || !checkOut) return "Check-in and check-out dates are required.";
-  if (new Date(checkOut) < new Date(checkIn)) return "Check-out must be on or after check-in.";
+  if (new Date(checkOut) <= new Date(checkIn)) return "Check-out must be after check-in.";
   if (!STATUSES.includes(status)) return "Unknown booking status.";
   if (!Number.isFinite(guestCount) || guestCount < 1 || guestCount > 100) return "Guest count should be between 1 and 100.";
   if (!Number.isFinite(totalFee) || totalFee < 0) return "Total fee can't be negative.";
@@ -98,14 +98,23 @@ function readBooking(b: Record<string, unknown>): BookingRow | string {
 
 type PaymentIn = { type: string; amount: number; paidAt: string; method: string | null; receivedBy: string | null };
 
-function readPayments(list: unknown): PaymentIn[] | string {
-  if (list == null) return [];
+/**
+ * The form's paid rows (one per type). A row sent with amount 0 means "no
+ * payment of this type": on an edit, the one the form showed is removed.
+ */
+function readPayments(list: unknown): { keep: PaymentIn[]; cleared: string[] } | string {
+  if (list == null) return { keep: [], cleared: [] };
   if (!Array.isArray(list) || list.length > 3) return "Invalid payments.";
   const out: PaymentIn[] = [];
+  const cleared: string[] = [];
   for (const p of list as Record<string, unknown>[]) {
+    if (!PAYMENT_TYPES.includes(String(p?.type))) return "Unknown payment type.";
     const amount = num(p?.amount);
-    if (!Number.isFinite(amount) || amount <= 0) continue; // blank rows are skipped, as before
-    if (!PAYMENT_TYPES.includes(String(p.type))) return "Unknown payment type.";
+    if (amount === 0) {
+      cleared.push(String(p.type));
+      continue;
+    }
+    if (!Number.isFinite(amount) || amount < 0) continue; // blank rows are skipped, as before
     out.push({
       type: String(p.type),
       amount,
@@ -114,7 +123,7 @@ function readPayments(list: unknown): PaymentIn[] | string {
       receivedBy: text(p.receivedBy, 120),
     });
   }
-  return out;
+  return { keep: out, cleared };
 }
 
 /** "" or the reason this stay can't be saved. */
@@ -129,16 +138,32 @@ async function clash(row: BookingRow, excludeId: string | null) {
   return bookingConflict({ ...row, excludeId }, (data ?? []) as ConflictBooking[]);
 }
 
-async function savePayments(bookingId: string, payments: PaymentIn[]) {
-  for (const p of payments) {
+/** The paid payment of this type the booking form shows, if any. */
+async function formPayment(bookingId: string, type: string) {
+  const { data } = await supabaseAdmin
+    .from("Payment")
+    .select("id")
+    .eq("bookingId", bookingId)
+    .eq("type", type)
+    .eq("status", "PAID")
+    .order("createdAt", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return data;
+}
+
+// The form only shows paid payments, so it only ever changes those: a
+// pending or overdue one from Financials is never marked paid by an edit.
+async function savePayments(bookingId: string, payments: { keep: PaymentIn[]; cleared: string[] }) {
+  for (const type of payments.cleared) {
+    const existing = await formPayment(bookingId, type);
+    if (!existing) continue;
+    const { error } = await supabaseAdmin.from("Payment").delete().eq("id", existing.id);
+    if (error) return error.message;
+  }
+  for (const p of payments.keep) {
     const row = { bookingId, type: p.type, amount: p.amount, status: "PAID", paidAt: p.paidAt, method: p.method, receivedBy: p.receivedBy };
-    const { data: existing } = await supabaseAdmin
-      .from("Payment")
-      .select("id")
-      .eq("bookingId", bookingId)
-      .eq("type", p.type)
-      .limit(1)
-      .maybeSingle();
+    const existing = await formPayment(bookingId, p.type);
     const { error } = existing
       ? await supabaseAdmin.from("Payment").update(row).eq("id", existing.id)
       : await supabaseAdmin.from("Payment").insert(row);
@@ -180,7 +205,7 @@ export async function POST(req: NextRequest) {
   const { data, error } = await supabaseAdmin.from("Booking").insert(row).select("id").single();
   if (error || !data) return bad(dbMessage(error?.message ?? "Could not create the booking"), 500);
 
-  const payErr = await savePayments(data.id, payments);
+  const payErr = await savePayments(data.id, { keep: payments.keep, cleared: [] });
   if (body.nightCleaning === true) await addNightCleaning(account, row.guestName, row.checkIn);
   if (payErr) return NextResponse.json({ id: data.id, warning: `Booking saved, but a payment didn't: ${payErr}` });
   return NextResponse.json({ id: data.id });
@@ -197,6 +222,19 @@ export async function PATCH(req: NextRequest) {
   // Status only (check in, check out, cancel …).
   if (body.booking === undefined) {
     if (!STATUSES.includes(body.status)) return bad("Unknown booking status.");
+    // Bringing back a cancelled or checked-out stay: the unit may have been
+    // booked again since.
+    if (!isActiveStay(current.status) && isActiveStay(body.status)) {
+      const { data: full } = await supabaseAdmin
+        .from("Booking")
+        .select("propertyId, checkIn, checkOut, stayType")
+        .eq("id", current.id)
+        .single();
+      if (full) {
+        const conflict = await clash({ ...full, status: body.status } as BookingRow, current.id);
+        if (conflict) return bad(conflict, 409);
+      }
+    }
     const { error } = await supabaseAdmin.from("Booking").update({ status: body.status }).eq("id", current.id);
     if (error) return bad(dbMessage(error.message), 500);
     return NextResponse.json({ ok: true });

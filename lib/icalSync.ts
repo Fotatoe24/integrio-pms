@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { lazyClient, requireEnv } from "@/lib/lazy-supabase";
 import { fetchIcal } from "@/lib/ical-url";
+import { manilaInstant } from "@/lib/booking-rates";
 
 // Created on first use, so importing this never needs the settings.
 export const supabaseAdmin = lazyClient(() =>
@@ -33,11 +34,15 @@ export async function syncPropertyIcal(
       summary.toLowerCase().includes("not available") ||
       summary.toLowerCase().includes("blocked");
 
+    // Per unit: two units can import the same calendar, and .single()
+    // would miss a UID that is already there twice.
     const { data: existing } = await supabaseAdmin
       .from("Booking")
       .select("id")
+      .eq("propertyId", propertyId)
       .eq("externalUid", uid)
-      .single();
+      .limit(1)
+      .maybeSingle();
 
     if (existing) {
       skipped++;
@@ -49,11 +54,17 @@ export async function syncPropertyIcal(
       return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
     };
 
+    // Airbnb sends dates only. Hold the unit from the usual 2 PM check-in to
+    // the 11 AM checkout, Manila time.
+    const checkIn = manilaInstant(parseIcalDate(dtstart), "2:00 PM");
+    const checkOut = manilaInstant(parseIcalDate(dtend), "11:00 AM");
+    if (!checkIn || !checkOut || checkOut <= checkIn) continue;
+
     const { error } = await supabaseAdmin.from("Booking").insert({
       propertyId,
       guestName: isBlock ? "Blocked" : summary,
-      checkIn: new Date(parseIcalDate(dtstart)).toISOString(),
-      checkOut: new Date(parseIcalDate(dtend)).toISOString(),
+      checkIn,
+      checkOut,
       status: isBlock ? "CANCELLED" : "CONFIRMED",
       source: "AIRBNB",
       externalUid: uid,

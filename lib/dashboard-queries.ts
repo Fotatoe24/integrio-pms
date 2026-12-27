@@ -49,7 +49,7 @@ const queries = {
       supabaseAdmin.from("Booking").select("id").in("propertyId", ids),
       supabaseAdmin
         .from("Payment")
-        .select("amount, Booking!inner(propertyId)")
+        .select("amount, type, Booking!inner(propertyId)")
         .eq("status", "PAID")
         .in("Booking.propertyId", ids),
       supabaseAdmin
@@ -61,7 +61,8 @@ const queries = {
     return {
       properties: ids[0] === NO_MATCH ? 0 : ids.length,
       bookings: rows(bookings).length,
-      revenue: rows(payments).reduce((sum, p) => sum + Number(p.amount), 0),
+      // Refunds are money paid back, as on Financials.
+      revenue: rows(payments).reduce((sum, p) => sum + (p.type === "REFUND" ? -1 : 1) * Number(p.amount), 0),
       guests: checkedIn.count ?? 0,
     };
   },
