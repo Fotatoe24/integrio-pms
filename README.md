@@ -39,6 +39,10 @@ editor, in filename order. All of them are safe to run again.
 | `20261221_pos_and_banquets.sql` | Restaurant POS and Banquets switches (off by default) and their tables: `MenuItem`, `PosOrder`, `PosOrderItem`, `BanquetVenue`, `BanquetEvent`, `BanquetPayment` |
 | `20261222_inventory.sql` | Inventory switch (off by default), its tables (`InventoryItem`, `InventoryLocation`, `InventoryStock`, `InventoryPar`, `InventoryMovement`, `InventoryCount`, `InventoryCountLine`) and the `inventory_move()` function that moves stock in one transaction |
 | `20261223_staffing.sql` | Staffing switch (off by default); pay, PIN, permission and rest-day columns on `Employee` (backfilled `owner_id`, row-level security on); tables for settings, shifts, templates, requests, availability, time entries, breaks, kiosk devices, leave, pay rules, holidays, pay periods, pay lines and notifications |
+| `20261224_invite_passwords.sql` | Clears temporary passwords left by the old invite emails (invites now send a set-your-password link) |
+| `20261225_rls_lockdown.sql` | Row-level security on every table, so only the server (service role) reads and writes data |
+| `20261226_auth_attempts.sql` | `AuthAttempt` table for sign-in and password-reset rate limits shared across server instances |
+| `20261228_booking_clash_guard.sql` | A trigger on `Booking` that refuses a clashing save inside the database (same rule as `lib/booking-conflict.ts`, one save per unit at a time), so two people booking the same slot at once can't both get it. Airbnb imports are never refused |
 
 ## Creating accounts
 

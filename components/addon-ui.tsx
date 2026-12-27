@@ -73,15 +73,18 @@ export function PageHeader({
 export function Notice({
   tone = "info",
   className,
+  role,
   children,
 }: {
   tone?: "info" | "warn" | "ok" | "bad";
   className?: string;
+  /** Defaults to "alert" for tone "bad"; pass "none" for a quiet one. */
+  role?: string;
   children: React.ReactNode;
 }) {
   return (
     <div
-      role={tone === "bad" ? "alert" : undefined}
+      role={role === "none" ? undefined : role ?? (tone === "bad" ? "alert" : undefined)}
       className={cn("mb-4 rounded-xl border px-4 py-3 text-sm", className)}
       style={{ background: `var(--${tone}-bg)`, borderColor: `var(--${tone}-line)`, color: `var(--${tone}-ink)` }}
     >

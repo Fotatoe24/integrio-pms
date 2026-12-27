@@ -10,6 +10,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download, Filter, Search, X } from "lucide-react";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonChart } from "@/components/ui/Skeleton";
+import { findClashes } from "@/lib/booking-clashes";
 
 /* ── Types ─────────────────────────────────────────────────────── */
 
@@ -28,6 +29,7 @@ interface Booking {
   stayType: string | null;
   status: string;
   platform?: string | null;
+  source?: string | null;
   totalFee?: number | null;
   Payment?: { amount: number | null; status: string }[] | null;
 }
@@ -254,6 +256,15 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
         }),
     [data]
   );
+
+  // Upcoming bookings that overlap on the same unit (usually an Airbnb import
+  // over a direct booking): outlined red, with a note at the top.
+  const clashes = useMemo(() => findClashes((data?.bookings ?? []) as Booking[]), [data]);
+  const clashCount = useMemo(() => {
+    const ids = new Set<string>();
+    for (const [id, others] of clashes) for (const o of others) ids.add([id, o.id].sort().join("|"));
+    return ids.size;
+  }, [clashes]);
 
   const platforms = useMemo(
     () => [...new Set(stays.map((s) => s.booking.platform).filter((p): p is string => !!p))].sort(),
@@ -566,6 +577,14 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
         </div>
       </div>
 
+      {clashCount > 0 && (
+        <div className="ec-clash-note" role="alert">
+          <strong>⚠ {clashCount === 1 ? "Two bookings overlap" : `${clashCount} pairs of bookings overlap`}</strong> on the same
+          unit (outlined in red below), usually an Airbnb booking that synced in after a direct one. Move or cancel one of each
+          pair on the <Link href={bookingsHref}>Bookings page</Link>.
+        </div>
+      )}
+
       {/* Legend */}
       <div className="ec-legend">
         <span className="ec-legend-h">Legend</span>
@@ -676,15 +695,17 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
                         const balance = balanceOf(b);
                         const color = isAirbnb(b.platform) ? "var(--danger)" : STAYS[it.s.stay].color;
                         const nightsLabel = it.s.nights > 0 ? `${it.s.nights}n` : "Day";
+                        const clash = clashes.get(b.id);
                         return (
                           <button
                             key={it.key}
-                            className={`ec-card${b.status === "CHECKED_OUT" ? " past" : ""}${it.clippedL ? " cl" : ""}${it.clippedR ? " cr" : ""}`}
+                            className={`ec-card${b.status === "CHECKED_OUT" ? " past" : ""}${it.clippedL ? " cl" : ""}${it.clippedR ? " cr" : ""}${clash ? " clash" : ""}`}
                             style={{ ...style, background: color }}
                             onClick={() => setSelected(it.s)}
-                            aria-label={`${b.guestName}, ${unitName(b.propertyId)}, ${fmtDay(it.s.start)} to ${fmtDay(it.s.end)}, ${balance > 0 ? "unpaid" : "paid"}`}
+                            aria-label={`${b.guestName}, ${unitName(b.propertyId)}, ${fmtDay(it.s.start)} to ${fmtDay(it.s.end)}, ${balance > 0 ? "unpaid" : "paid"}${clash ? `, clashes with ${clash.map((o) => o.guestName).join(" and ")}` : ""}`}
                           >
                             <span className="l1">
+                              {clash && <span aria-hidden>⚠</span>}
                               <span aria-hidden>{STAYS[it.s.stay].icon}</span>
                               {b.platform && <span aria-hidden>{platformIcon(b.platform)}</span>}
                               <span className="nm">{b.guestName}</span>
@@ -851,6 +872,16 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
                 <X size={18} />
               </button>
             </div>
+            {clashes.get(selected.booking.id) && (
+              <p className="ec-clash-note in-modal">
+                <strong>⚠ Double-booked</strong> with{" "}
+                {clashes
+                  .get(selected.booking.id)!
+                  .map((o) => `${o.guestName} (${fmtDay(parseTs(o.checkIn))} – ${fmtDay(parseTs(o.checkOut))})`)
+                  .join(" and ")}
+                . Move or cancel one of them on the Bookings page.
+              </p>
+            )}
             <dl className="ec-dl">
               <dt>Check-in</dt>
               <dd>
@@ -980,6 +1011,10 @@ function Calendar({ bookingsHref }: { bookingsHref: string }) {
         .ec-card { position:absolute; z-index:2; border:0; border-radius:8px; color:#fff; text-align:left; padding:4px 7px; display:flex; flex-direction:column; justify-content:center; gap:1px; overflow:hidden; cursor:pointer; font:inherit; box-shadow:0 1px 2px rgba(0,0,0,.15); transition: transform .1s, box-shadow .12s; }
         .ec-card:hover, .ec-card:focus-visible { transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,0,0,.22); z-index:4; outline:none; }
         .ec-card:focus-visible { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--teal); }
+        .ec-card.clash { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--danger); z-index:3; }
+        .ec-clash-note { margin:0 0 12px; padding:10px 14px; border-radius:12px; border:1px solid var(--bad-line); background:var(--bad-bg); color:var(--bad-ink); font-size:13.5px; line-height:1.45; }
+        .ec-clash-note a { color:inherit; font-weight:700; text-decoration:underline; }
+        .ec-clash-note.in-modal { margin:12px 16px 0; }
         .ec-card.past { opacity:.6; }
         .ec-card.cl { border-top-left-radius:0; border-bottom-left-radius:0; }
         .ec-card.cr { border-top-right-radius:0; border-bottom-right-radius:0; }

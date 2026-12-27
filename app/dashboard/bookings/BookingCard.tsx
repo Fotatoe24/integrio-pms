@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Pencil, Trash2 } from "lucide-react";
-import { Btn, Pill, formatPeso, inputClass } from "@/components/addon-ui";
+import { Btn, Notice, Pill, formatPeso, inputClass } from "@/components/addon-ui";
 import { RoomCharges, type RoomChargesData } from "@/components/RoomCharges";
 import { BOOKING_STATUSES, formatClock, formatDay, stayLabel } from "@/lib/booking-rates";
 import { cn } from "@/lib/utils";
@@ -30,8 +30,11 @@ export function BookingCard({
   onDelete,
   onStatus,
   onChargesSettled,
+  clashWith = [],
 }: {
   booking: Booking;
+  /** Other bookings on the same unit this one clashes with. */
+  clashWith?: Booking[];
   charges?: RoomChargesData;
   receivers: Receiver[];
   onEdit: () => void;
@@ -47,8 +50,11 @@ export function BookingCard({
 
   return (
     <article
-      aria-label={`${b.guestName}, ${statusLabel(b.status)}`}
-      className="rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-4 shadow-[var(--shadow-s)] sm:p-5"
+      aria-label={`${b.guestName}, ${statusLabel(b.status)}${clashWith.length ? ", clashes with another booking" : ""}`}
+      className={cn(
+        "rounded-2xl border bg-[var(--brand-surface)] p-4 shadow-[var(--shadow-s)] sm:p-5",
+        clashWith.length ? "border-[var(--danger)]" : "border-[var(--brand-border)]"
+      )}
     >
       <div className="flex items-start gap-3">
         <span
@@ -61,6 +67,7 @@ export function BookingCard({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="truncate text-base font-bold">{b.guestName}</h3>
             <Pill tone={STATUS_TONE[b.status as keyof typeof STATUS_TONE] ?? "gray"}>{statusLabel(b.status)}</Pill>
+            {clashWith.length > 0 && <Pill tone="danger">Clash</Pill>}
           </div>
           <p className="truncate text-xs text-[var(--brand-text-muted)]">
             {b.contactNo || b.guestEmail || "No contact"} · {b.guestCount} guest{b.guestCount !== 1 ? "s" : ""}
@@ -68,6 +75,19 @@ export function BookingCard({
           </p>
         </div>
       </div>
+
+      {clashWith.length > 0 && (
+        <Notice tone="bad" role="none" className="mb-0 mt-3">
+          <strong>Double-booked.</strong> Overlaps{" "}
+          {clashWith.map((o, i) => (
+            <span key={o.id}>
+              {i > 0 ? (i === clashWith.length - 1 ? " and " : ", ") : ""}
+              <strong>{o.guestName}</strong> ({SOURCE_LABEL[o.source] ?? o.source}, {formatDay(o.checkIn)} – {formatDay(o.checkOut)})
+            </span>
+          ))}
+          . Move or cancel one of them.
+        </Notice>
+      )}
 
       {/* The stay, in Manila time, with its type. */}
       <p className="mt-3 rounded-xl bg-[var(--bg-2)] px-3 py-2 text-sm">

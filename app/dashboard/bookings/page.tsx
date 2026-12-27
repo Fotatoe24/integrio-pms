@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bot, CalendarDays, Plus, Search, X } from "lucide-react";
-import { Btn, EmptyState, ErrorBanner, LoadError, formatPeso, inputClass } from "@/components/addon-ui";
+import { Btn, EmptyState, ErrorBanner, LoadError, Notice, formatPeso, inputClass } from "@/components/addon-ui";
 import { useConfirm, useToast } from "@/components/feedback";
 import { dashboardCached, dashboardGet } from "@/lib/account-data";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
 import type { RoomChargesData } from "@/components/RoomCharges";
-import { BOOKING_STATUSES, PLATFORMS } from "@/lib/booking-rates";
+import { BOOKING_STATUSES, PLATFORMS, formatDay } from "@/lib/booking-rates";
+import { clashPairs, findClashes } from "@/lib/booking-clashes";
 import { cn } from "@/lib/utils";
 import { BookingCard } from "./BookingCard";
 import { BookingForm } from "./BookingForm";
@@ -33,6 +34,7 @@ export default function BookingsPage() {
   const [filterPlatform, setFilterPlatform] = useState(ALL);
   const [filterSource, setFilterSource] = useState(ALL);
   const [searchQuery, setSearchQuery] = useState("");
+  const [onlyClashes, setOnlyClashes] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
 
@@ -136,8 +138,14 @@ export default function BookingsPage() {
   }
 
   const botPending = bookings.filter((b) => b.source === "BOT" && b.status === "PENDING").length;
+  // Upcoming bookings that overlap on the same unit (usually an Airbnb import
+  // that landed on a direct booking before the calendars synced).
+  const clashes = useMemo(() => findClashes(bookings), [bookings]);
+  const pairs = useMemo(() => clashPairs(clashes, bookings), [clashes, bookings]);
+  const showOnlyClashes = onlyClashes && clashes.size > 0;
 
   const filtered = bookings.filter((b) => {
+    if (showOnlyClashes && !clashes.has(b.id)) return false;
     if (filterSource !== ALL && b.source !== filterSource) return false;
     if (filterStatus !== ALL && b.status !== filterStatus) return false;
     if (filterProperty !== ALL && b.propertyId !== filterProperty) return false;
@@ -152,7 +160,7 @@ export default function BookingsPage() {
   });
   const pager = usePagination(
     filtered,
-    [filterSource, filterStatus, filterProperty, filterPayment, filterPlatform, searchQuery].join("|")
+    [filterSource, filterStatus, filterProperty, filterPayment, filterPlatform, searchQuery, showOnlyClashes].join("|")
   );
   const filtering =
     filterProperty !== ALL ||
@@ -160,6 +168,7 @@ export default function BookingsPage() {
     filterPlatform !== ALL ||
     filterSource !== ALL ||
     filterStatus !== ALL ||
+    showOnlyClashes ||
     !!searchQuery;
 
   function clearFilters() {
@@ -169,6 +178,7 @@ export default function BookingsPage() {
     setFilterSource(ALL);
     setFilterStatus(ALL);
     setSearchQuery("");
+    setOnlyClashes(false);
   }
 
   const selectClass = cn(inputClass, "h-11 py-0 sm:h-10");
@@ -286,6 +296,26 @@ export default function BookingsPage() {
         ))}
       </div>
 
+      {!loading && pairs.length > 0 && (
+        <Notice tone="bad">
+          <p className="font-bold">
+            {pairs.length === 1 ? "Two bookings overlap on the same unit." : `${pairs.length} pairs of bookings overlap on the same unit.`}
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {pairs.slice(0, 3).map(([a, b]) => (
+              <li key={`${a.id}|${b.id}`}>
+                {a.guestName} and {b.guestName} · {a.Property?.name ?? "Unit"} · {formatDay(b.checkIn)}
+              </li>
+            ))}
+            {pairs.length > 3 && <li>and {pairs.length - 3} more</li>}
+          </ul>
+          <p className="mt-1">This usually means an Airbnb booking synced in after a direct one. Move or cancel one of each pair.</p>
+          <Btn onClick={() => setOnlyClashes((v) => !v)} aria-pressed={showOnlyClashes} className="mt-2 h-11 sm:h-9">
+            {showOnlyClashes ? "Show all bookings" : "Show only these"}
+          </Btn>
+        </Notice>
+      )}
+
       {!loading && !loadFailed && properties.length === 0 && (
         <ErrorBanner message="Add a unit before taking bookings. Go to Units in the menu." />
       )}
@@ -326,6 +356,7 @@ export default function BookingsPage() {
               onDelete={() => handleDelete(b)}
               onStatus={(s) => updateStatus(b, s)}
               onChargesSettled={loadData}
+              clashWith={clashes.get(b.id)}
             />
           ))}
         </div>

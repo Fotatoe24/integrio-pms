@@ -182,10 +182,15 @@ async function addNightCleaning(account: Account, guestName: string, date: strin
   });
 }
 
-function dbMessage(message: string) {
-  return /Booking conflict/i.test(message)
-    ? "This unit was just booked for these dates by someone else. Refresh and try again."
-    : message;
+// The database refuses a clashing save itself (db/migrations/20261228_booking_clash_guard.sql),
+// which catches two people saving the same slot at the same moment.
+const isDbClash = (message: string) => /Booking conflict/i.test(message);
+
+/** The answer for a failed save: 409 with a plain message for a clash, else 500. */
+function saveFailed(message: string) {
+  return isDbClash(message)
+    ? bad("This unit was just booked for these dates by someone else. Refresh and try again.", 409)
+    : bad(message, 500);
 }
 
 export async function POST(req: NextRequest) {
@@ -203,7 +208,7 @@ export async function POST(req: NextRequest) {
   if (conflict) return bad(conflict, 409);
 
   const { data, error } = await supabaseAdmin.from("Booking").insert(row).select("id").single();
-  if (error || !data) return bad(dbMessage(error?.message ?? "Could not create the booking"), 500);
+  if (error || !data) return saveFailed(error?.message ?? "Could not create the booking");
 
   const payErr = await savePayments(data.id, { keep: payments.keep, cleared: [] });
   if (body.nightCleaning === true) await addNightCleaning(account, row.guestName, row.checkIn);
@@ -236,7 +241,7 @@ export async function PATCH(req: NextRequest) {
       }
     }
     const { error } = await supabaseAdmin.from("Booking").update({ status: body.status }).eq("id", current.id);
-    if (error) return bad(dbMessage(error.message), 500);
+    if (error) return saveFailed(error.message);
     return NextResponse.json({ ok: true });
   }
 
@@ -252,7 +257,7 @@ export async function PATCH(req: NextRequest) {
   if (conflict) return bad(conflict, 409);
 
   const { error } = await supabaseAdmin.from("Booking").update(row).eq("id", current.id);
-  if (error) return bad(dbMessage(error.message), error.message.includes("Booking conflict") ? 409 : 500);
+  if (error) return saveFailed(error.message);
 
   const payErr = await savePayments(current.id, payments);
   if (body.nightCleaning === true) await addNightCleaning(account, row.guestName, row.checkIn);
