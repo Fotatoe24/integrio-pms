@@ -1,6 +1,7 @@
 // Server-side reads of an account's core records, shared by the owner and
 // auditor dashboards. Always scoped to one owner account.
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { readAll } from "@/lib/read-all";
 
 export async function accountBookingsAndPayments(ownerId: string) {
   const { data: props, error: pErr } = await supabaseAdmin
@@ -11,26 +12,32 @@ export async function accountBookingsAndPayments(ownerId: string) {
   if (pErr) throw pErr;
   const propertyIds = (props ?? []).map((p) => p.id);
 
-  const { data: bookings, error: bErr } = propertyIds.length
-    ? await supabaseAdmin
+  if (!propertyIds.length) return { properties: props ?? [], bookings: [], payments: [] };
+
+  // Every row, past the 1000-row page limit. Payments are found through their
+  // booking's unit, not a list of booking ids, which would get too long.
+  const [bookings, payments] = await Promise.all([
+    readAll((a, b) =>
+      supabaseAdmin
         .from("Booking")
         .select("*, Property(name), Payment(id, type, amount, status, paidAt)")
         .in("propertyId", propertyIds)
         .order("checkIn", { ascending: false })
-    : { data: [], error: null };
-  if (bErr) throw bErr;
-  const bookingIds = (bookings ?? []).map((b: { id: string }) => b.id);
-
-  const { data: payments, error: payErr } = bookingIds.length
-    ? await supabaseAdmin
+        .order("id")
+        .range(a, b)
+    ),
+    readAll((a, b) =>
+      supabaseAdmin
         .from("Payment")
-        .select("*, Booking(guestName, propertyId, Property(name))")
-        .in("bookingId", bookingIds)
+        .select("*, Booking!inner(guestName, propertyId, Property(name))")
+        .in("Booking.propertyId", propertyIds)
         .order("createdAt", { ascending: false })
-    : { data: [], error: null };
-  if (payErr) throw payErr;
+        .order("id")
+        .range(a, b)
+    ),
+  ]);
 
-  return { properties: props ?? [], bookings: bookings ?? [], payments: payments ?? [] };
+  return { properties: props ?? [], bookings, payments };
 }
 
 export async function accountExpenseNotes(ownerId: string) {

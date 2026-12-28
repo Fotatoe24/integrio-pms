@@ -8,6 +8,7 @@ import { supabaseAdmin } from "@/lib/supabase-server";
 import { canAccess } from "@/lib/roles";
 import { incomeSince, manilaDate, type IncomeRow } from "@/lib/income";
 import { addonIncome, calendarEvents, roomCharges, roomIncome } from "@/lib/addon-money";
+import { readAll } from "@/lib/read-all";
 
 // Matches nothing, so `.in(column, ids)` stays valid for an account with
 // no properties yet.
@@ -46,23 +47,28 @@ const queries = {
   async overview(ownerId: string) {
     const ids = await propertyIds(ownerId);
     const [bookings, payments, checkedIn] = await Promise.all([
-      supabaseAdmin.from("Booking").select("id").in("propertyId", ids),
-      supabaseAdmin
-        .from("Payment")
-        .select("amount, type, Booking!inner(propertyId)")
-        .eq("status", "PAID")
-        .in("Booking.propertyId", ids),
+      supabaseAdmin.from("Booking").select("id", { count: "exact", head: true }).in("propertyId", ids),
+      readAll<{ amount: number; type: string }>((a, b) =>
+        supabaseAdmin
+          .from("Payment")
+          .select("amount, type, Booking!inner(propertyId)")
+          .eq("status", "PAID")
+          .in("Booking.propertyId", ids)
+          .order("id")
+          .range(a, b)
+      ),
       supabaseAdmin
         .from("Booking")
         .select("id", { count: "exact", head: true })
         .in("propertyId", ids)
         .eq("status", "CHECKED_IN"),
     ]);
+    if (bookings.error) throw bookings.error;
     return {
       properties: ids[0] === NO_MATCH ? 0 : ids.length,
-      bookings: rows(bookings).length,
+      bookings: bookings.count ?? 0,
       // Refunds are money paid back, as on Financials.
-      revenue: rows(payments).reduce((sum, p) => sum + (p.type === "REFUND" ? -1 : 1) * Number(p.amount), 0),
+      revenue: payments.reduce((sum, p) => sum + (p.type === "REFUND" ? -1 : 1) * Number(p.amount), 0),
       guests: checkedIn.count ?? 0,
     };
   },
@@ -82,18 +88,22 @@ const queries = {
   async bookings(ownerId: string) {
     const ids = await propertyIds(ownerId);
     const [bookings, properties, receivers, charges] = await Promise.all([
-      supabaseAdmin
-        .from("Booking")
-        .select("*, Property(name), Payment(id, type, amount, status, paidAt, method, receivedBy)")
-        .in("propertyId", ids)
-        .order("checkIn", { ascending: false }),
+      readAll((a, b) =>
+        supabaseAdmin
+          .from("Booking")
+          .select("*, Property(name), Payment(id, type, amount, status, paidAt, method, receivedBy)")
+          .in("propertyId", ids)
+          .order("checkIn", { ascending: false })
+          .order("id")
+          .range(a, b)
+      ),
       supabaseAdmin.from("Property").select("id, name").eq("owner_id", ownerId).order("name"),
       supabaseAdmin.from("Receiver").select("id, name").eq("owner_id", ownerId),
       // Open restaurant tabs charged to each stay (POS add-on).
       roomCharges(ownerId),
     ]);
     return {
-      bookings: rows(bookings),
+      bookings,
       properties: rows(properties),
       receivers: rows(receivers),
       roomCharges: charges,
@@ -104,12 +114,16 @@ const queries = {
     const ids = await propertyIds(ownerId);
     const [properties, bookings, cleaning, banquets] = await Promise.all([
       supabaseAdmin.from("Property").select("id, name").eq("owner_id", ownerId).order("name"),
-      supabaseAdmin
-        .from("Booking")
-        .select(
-          "id, propertyId, guestName, guestCount, checkIn, checkOut, checkInTime, checkOutTime, stayType, status, platform, source, totalFee, Payment(amount, status)"
-        )
-        .in("propertyId", ids),
+      readAll((a, b) =>
+        supabaseAdmin
+          .from("Booking")
+          .select(
+            "id, propertyId, guestName, guestCount, checkIn, checkOut, checkInTime, checkOutTime, stayType, status, platform, source, totalFee, Payment(amount, status)"
+          )
+          .in("propertyId", ids)
+          .order("id")
+          .range(a, b)
+      ),
       // When each unit was last cleaned, to mark checkouts as cleaned or due.
       supabaseAdmin.from("UnitCleaningStatus").select("propertyId, last_cleaned_at").in("propertyId", ids),
       // Banquet events, only for roles that can open Banquets.
@@ -117,7 +131,7 @@ const queries = {
     ]);
     return {
       properties: rows(properties),
-      bookings: rows(bookings),
+      bookings,
       // Optional extra: the calendar still works without it.
       cleaning: (cleaning.data ?? []) as { propertyId: string; last_cleaned_at: string | null }[],
       banquets,
@@ -127,13 +141,15 @@ const queries = {
   async guests(ownerId: string) {
     const ids = await propertyIds(ownerId);
     return {
-      bookings: rows(
-        await supabaseAdmin
+      bookings: await readAll((a, b) =>
+        supabaseAdmin
           .from("Booking")
           .select("guestName, guestEmail, guestCount, checkIn, checkOut, status, Property(name)")
           .in("propertyId", ids)
           .not("status", "eq", "CANCELLED")
           .order("checkIn", { ascending: false })
+          .order("id")
+          .range(a, b)
       ),
     };
   },
@@ -142,31 +158,50 @@ const queries = {
     const ids = await propertyIds(ownerId);
     const [payments, bookings] = await Promise.all([
       // Payments have no propertyId of their own: filter through the booking.
-      supabaseAdmin
-        .from("Payment")
-        .select("*, Booking!inner(guestName, checkIn, checkOut, propertyId, Property(name))")
-        .in("Booking.propertyId", ids)
-        .order("createdAt", { ascending: false }),
-      supabaseAdmin
-        .from("Booking")
-        .select("id, guestName, checkIn, Property(name)")
-        .in("propertyId", ids)
-        .not("status", "eq", "CANCELLED"),
+      readAll((a, b) =>
+        supabaseAdmin
+          .from("Payment")
+          .select("*, Booking!inner(guestName, checkIn, checkOut, propertyId, Property(name))")
+          .in("Booking.propertyId", ids)
+          .order("createdAt", { ascending: false })
+          .order("id")
+          .range(a, b)
+      ),
+      readAll((a, b) =>
+        supabaseAdmin
+          .from("Booking")
+          .select("id, guestName, checkIn, Property(name)")
+          .in("propertyId", ids)
+          .not("status", "eq", "CANCELLED")
+          .order("id")
+          .range(a, b)
+      ),
     ]);
-    return { payments: rows(payments), bookings: rows(bookings), income: await income(ownerId, ids) };
+    return { payments, bookings, income: await income(ownerId, ids) };
   },
 
   async reports(ownerId: string) {
     const ids = await propertyIds(ownerId);
     const [bookings, payments] = await Promise.all([
-      supabaseAdmin.from("Booking").select("checkIn, checkOut, guestCount, status").in("propertyId", ids),
-      supabaseAdmin
-        .from("Payment")
-        .select("amount, status, paidAt, type, Booking!inner(propertyId)")
-        .in("Booking.propertyId", ids)
-        .eq("status", "PAID"),
+      readAll((a, b) =>
+        supabaseAdmin
+          .from("Booking")
+          .select("checkIn, checkOut, guestCount, status")
+          .in("propertyId", ids)
+          .order("id")
+          .range(a, b)
+      ),
+      readAll((a, b) =>
+        supabaseAdmin
+          .from("Payment")
+          .select("amount, status, paidAt, type, Booking!inner(propertyId)")
+          .in("Booking.propertyId", ids)
+          .eq("status", "PAID")
+          .order("id")
+          .range(a, b)
+      ),
     ]);
-    return { bookings: rows(bookings), payments: rows(payments), income: await income(ownerId, ids) };
+    return { bookings, payments, income: await income(ownerId, ids) };
   },
 
   /** What each receiver collected, from every source (Receivers page). */
