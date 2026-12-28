@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# e2e suites: their packages, screenshots and logs
+/e2e/node_modules
+/e2e/*.png
+/e2e/*.log
+/e2e/*.out
