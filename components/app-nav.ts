@@ -4,6 +4,8 @@ import {
   Banknote,
   BookOpenText,
   CalendarClock,
+  CalendarCheck,
+  CalendarRange,
   Boxes,
   Building2,
   CalendarDays,
@@ -54,6 +56,12 @@ export interface NavSection {
   collapsible?: boolean;
   items: NavItem[];
 }
+
+// Staffing for team members: their own shifts and the published team schedule.
+const TEAM_SCHEDULE: NavItem[] = [
+  { href: "/staff/me", label: "My schedule", icon: CalendarCheck, feature: "staffing" },
+  { href: "/staff/schedule", label: "Team schedule", icon: CalendarRange, feature: "staffing" },
+];
 
 const OWNER_NAV: NavSection[] = [
   {
@@ -108,7 +116,10 @@ const OWNER_NAV: NavSection[] = [
     title: "Staff",
     icon: CalendarClock,
     collapsible: true,
-    items: [{ href: "/staff/settings", label: "Staff setup", icon: SlidersHorizontal, feature: "staffing" }],
+    items: [
+      { href: "/staff/schedule", label: "Schedule", icon: CalendarRange, feature: "staffing" },
+      { href: "/staff/settings", label: "Staff setup", icon: SlidersHorizontal, feature: "staffing" },
+    ],
   },
   {
     title: "Setup",
@@ -143,6 +154,7 @@ const STAFF_NAV: NavSection[] = [
       { href: "/inventory", label: "Inventory", icon: Boxes, feature: "inventory" },
     ],
   },
+  { title: "Staff", items: TEAM_SCHEDULE },
 ];
 
 const HOUSEKEEPING_NAV: NavSection[] = [
@@ -151,6 +163,7 @@ const HOUSEKEEPING_NAV: NavSection[] = [
       { href: "/housekeeping", label: "Today's work", icon: ListChecks },
       { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/inventory/count", label: "Stock count", icon: ClipboardList, feature: "inventory" },
+      ...TEAM_SCHEDULE,
     ],
   },
 ];
@@ -161,6 +174,7 @@ const AUDITOR_NAV: NavSection[] = [
       { href: "/auditor", label: "Audit", icon: ScrollText },
       { href: "/inventory", label: "Inventory", icon: Boxes, feature: "inventory" },
       { href: "/inventory/count", label: "Stock count", icon: ClipboardList, feature: "inventory" },
+      ...TEAM_SCHEDULE,
     ],
   },
 ];

@@ -42,6 +42,7 @@ kill_ports 3917,54321
 start_app TZ=UTC BOT_SERVICE_KEY=bot-key-for-tests-0123456789 BOT_OWNER_ID=owner-1 CRON_SECRET=cron-secret-for-tests
 run "ADDON=1" core.mjs
 run "ADDON=1" nightclean.mjs
+run "ADDON=1" schedule.mjs
 run "ADDON=1 MAXROWS=1000 MANY=1500" rowcap.mjs
 start_app CRON_SECRET=cron-secret-for-tests NODE_OPTIONS=--import=$HURL/icalpre.mjs
 run "ADDON=1" icalsync.mjs
