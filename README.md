@@ -14,7 +14,25 @@ project settings too.
 npm install
 npm run dev        # http://localhost:3000
 npm test           # unit tests for the pure modules (lib/**/*.test.mjs)
+npm run lint       # ESLint; should report no errors
 ```
+
+`GET /api/health` answers 200 when the app is up, for uptime monitoring.
+
+### End-to-end tests
+
+`e2e/` holds about 900 checks that run the built app against a mock Supabase
+and drive Chrome: security and data isolation, every add-on, bookings,
+money totals, the calendar, iCal import and the 1000-row limit. Build against
+the mock, then run them (see [e2e/README.md](e2e/README.md)):
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=mock \
+  SUPABASE_SERVICE_ROLE_KEY=mock npx next build
+cd e2e && npm install && bash run.sh
+```
+
+Run them before pushing a change to a page or an API route.
 
 `.env.local` needs:
 
@@ -70,6 +88,70 @@ read goes through server API routes that scope data to that account.
 
 Role rules live in one place, `lib/roles.ts`, and are enforced by `proxy.ts`
 (pages and API routes) and `requireRole` in `lib/session.ts` (client).
+Pages read the signed-in user with `useCurrentUser()`, and `allowedUser()`
+gives null for a role the page doesn't serve.
+
+**Reading lists:** Supabase returns at most 1000 rows per request. A read that
+can grow past that (payments, bookings, movements) goes through `readAll()` in
+`lib/read-all.ts`, which fetches 1000 at a time in a fixed order until the
+last page.
+
+## Bookings
+
+**One unit, one stay at a time, with one exception:** a unit can hold one
+Day (Short) 8AM–8PM and one Night (Short) 9PM–7AM stay at once. Any other stay
+(Day (Long), Custom, or an Airbnb import with no stay type) takes the whole
+unit, two stays of the same short kind clash, and three overlapping stays
+mean the unit is full. Cancelled and checked-out stays don't hold the unit.
+
+The rule is in `lib/booking-conflict.ts` and is checked three times:
+
+- the booking form warns while it is filled in (`/api/bookings/availability`);
+- the bookings API refuses a clash with 409, also when a cancelled booking is
+  brought back;
+- the database refuses it too (`20261228_booking_clash_guard.sql`), one save
+  per unit at a time, so two people booking the same slot at once can't both
+  get it. They see "This unit was just booked for these dates by someone
+  else."
+
+Airbnb imports are never refused, because the guest has already booked. If
+one lands on top of a direct booking, the Bookings page shows a red banner
+(with "Show only these"), each card a Clash tag, and the calendar outlines
+both stays (`lib/booking-clashes.ts`). Move or cancel one of the pair.
+
+**Payments on the form:** downpayment, full payment and additional payment.
+Setting an amount to 0 removes it. The form only changes paid payments, so a
+pending one entered on Financials is never marked paid by an edit. Refunds
+count against revenue everywhere.
+
+**Night cleaning:** ticking it adds a ₱300 cleaning expense to Finances. An
+edit with it ticked again doesn't add a second one.
+
+## iCal sync
+
+Needs the account's iCal switch (Settings, or the platform admin).
+
+**Export:** each unit has a feed at `/api/ical/<token>` to paste into Airbnb
+(Calendar → Sync → Import calendar). Stays go out as Manila dates; Airbnb's
+fetches are logged and shown on the iCal page.
+
+**Import:** paste the Airbnb (or Booking.com, Vrbo, Agoda, Expedia,
+Tripadvisor, Google, Outlook) export link on the unit, then **Sync now** on
+`/dashboard/ical`, or turn on Auto-sync for the nightly run
+(`/api/cron/sync-ical`, needs `CRON_SECRET`). Each sync:
+
+- adds new stays as confirmed Airbnb bookings from 2 PM check-in to 11 AM
+  checkout, Manila time; "Not available" blocks are kept but don't hold the
+  unit;
+- moves a stay whose dates changed on the calendar site;
+- cancels a stay that dropped off the calendar, with a note, if it hasn't
+  started yet;
+- leaves alone anything checked in, checked out or cancelled by staff here.
+
+The server fetches only those calendar sites, over HTTPS, at public
+addresses, re-checking every redirect (`lib/ical-url.ts`). A link that
+returns a web page instead of a calendar fails the sync rather than
+cancelling everything. A failed sync is shown on the unit with the reason.
 
 ## Account features
 
@@ -290,6 +372,11 @@ bucket, max 1 MB), avatar colour, theme and password change.
 - `lib/inventory-server.ts`: loading an account's items, locations and stock,
   location checks, and `runMove()` around `inventory_move()`
 - `lib/roles.ts`: role names, `normalizeRole`, which roles may open which paths
+- `lib/booking-conflict.ts`: the one-stay-per-unit rule (pure, used by the
+  form and the API); `lib/booking-clashes.ts`: finds clashing pairs for the
+  warnings; `lib/booking-rates.ts`: stay types, rates and Manila times
+- `lib/icalSync.ts` + `lib/ical-url.ts`: iCal import and the safe fetch
+- `lib/read-all.ts`: `readAll()`, every row past Supabase's 1000-row limit
 - `lib/cache.ts`: per-user client cache (memory + sessionStorage, cleared on
   logout) used for stale-while-revalidate dashboard loading
 - `lib/dashboard-queries.ts` + `app/api/dashboard/[query]`: account-scoped
