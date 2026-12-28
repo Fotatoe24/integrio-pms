@@ -12,18 +12,18 @@ function ResetPasswordForm() {
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [status, setStatus] = useState<
+  const [formStatus, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
-  const [message, setMessage] = useState("");
+  const [formMessage, setMessage] = useState("");
+  // A link without a token can't work: say so until the form says otherwise.
+  const noToken = !token && formStatus === "idle";
+  const status = noToken ? "error" : formStatus;
+  const message = noToken ? "Invalid or missing reset link. Please request a new one." : formMessage;
 
   useEffect(() => {
     document.title = invite ? "Set up your account — Integrio" : "Reset Password — Integrio";
-    if (!token) {
-      setStatus("error");
-      setMessage("Invalid or missing reset link. Please request a new one.");
-    }
-  }, [token, invite]);
+  }, [invite]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -116,8 +116,8 @@ export default function OwnerBillsPage() {
       if (!form.propertyId && json.properties?.[0]) {
         setForm((f) => ({ ...f, propertyId: json.properties[0].id }));
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to load bills");
+    } catch (e) {
+      setError((e instanceof Error && e.message) || "Failed to load bills");
     }
     setLoading(false);
   }
@@ -155,8 +155,8 @@ export default function OwnerBillsPage() {
         note: "",
       }));
       load();
-    } catch (e: any) {
-      setError(e.message || "Failed to add bill");
+    } catch (e) {
+      setError((e instanceof Error && e.message) || "Failed to add bill");
     }
     setSaving(false);
   }

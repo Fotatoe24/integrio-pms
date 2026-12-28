@@ -62,6 +62,13 @@ export function setCurrentUser(user: IntegrioUser) {
   window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
 }
 
+/** The user when their role is one of allowedRoles, else null. No redirect. */
+export function allowedUser(user: IntegrioUser | null, allowedRoles: string[]): IntegrioUser | null {
+  if (!user) return null;
+  const role = normalizeRole(user.role);
+  return role && allowedRoles.map(normalizeRole).includes(role) ? user : null;
+}
+
 /**
  * Returns the cached user if their role is allowed, otherwise redirects
  * (to /login, or to the user's own home page) and returns null.

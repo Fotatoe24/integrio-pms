@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getCurrentUser, IntegrioUser } from "@/lib/session";
+import { getCurrentUser, useCurrentUser } from "@/lib/session";
 import { useToast } from "@/components/feedback";
 import { isOwnerRole } from "@/lib/roles";
 import { useAccountSettings } from "@/lib/features";
@@ -19,7 +19,7 @@ interface IcalProperty {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const [user, setUser] = useState<IntegrioUser | null>(null);
+  const user = useCurrentUser();
 
   const [icalProperties, setIcalProperties] = useState<IcalProperty[]>([]);
   const [icalLoading, setIcalLoading] = useState(true);
@@ -42,29 +42,18 @@ export default function SettingsPage() {
 
   useEffect(() => {
     document.title = "Settings — Integrio";
-    const u = getCurrentUser();
-    if (!u) {
-      router.push("/login");
-      return;
-    }
-    setUser(u);
+    if (!getCurrentUser()) router.push("/login");
   }, []);
 
+  const isOwner = isOwnerRole(user?.role);
+  // Owners only; icalLoading starts true and ends with the first answer.
   useEffect(() => {
-    if (!user) return;
-    if (!isOwnerRole(user.role)) {
+    if (!isOwner) return;
+    dashboardGet("sync-settings").then((data) => {
+      setIcalProperties(data?.properties ?? []);
       setIcalLoading(false);
-      return;
-    }
-    loadIcalProperties();
-  }, [user]);
-
-  async function loadIcalProperties() {
-    setIcalLoading(true);
-    const data = await dashboardGet("sync-settings");
-    setIcalProperties(data?.properties ?? []);
-    setIcalLoading(false);
-  }
+    });
+  }, [isOwner]);
 
   async function toggleAutoSync(propertyId: string, current: boolean) {
     setTogglingId(propertyId);

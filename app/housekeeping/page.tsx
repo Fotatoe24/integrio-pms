@@ -2,13 +2,15 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, IntegrioUser } from "@/lib/session";
+import { allowedUser, requireRole, useCurrentUser, IntegrioUser } from "@/lib/session";
 import { expenseNotes } from "@/lib/expense-notes-client";
 import { useToast } from "@/components/feedback";
 import { readCache, writeCache } from "@/lib/cache";
 import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
 import { useAccountSettings } from "@/lib/features";
 import UnitInventoryPanel from "@/components/UnitInventoryPanel";
+
+const HOUSEKEEPING = ["housekeeping"];
 
 type Tab = "Schedule" | "Checklist" | "Expenses";
 type ScheduleRange = "soon" | "week";
@@ -125,7 +127,8 @@ function formatCurrency(n: number) {
 
 export default function HousekeepingPage() {
   const router = useRouter();
-  const [user, setUser] = useState<IntegrioUser | null>(null);
+  // The signed-in housekeeper; null (and a redirect) for anyone else.
+  const user = allowedUser(useCurrentUser(), HOUSEKEEPING);
   const [activeTab, setActiveTab] = useState<Tab>("Schedule");
   const [loading, setLoading] = useState(true);
 
@@ -150,7 +153,8 @@ export default function HousekeepingPage() {
   const [checklistItems, setChecklistItems] = useState<ChecklistItemRow[]>([]);
   const [instanceId, setInstanceId] = useState<string | null>(null);
   const [instanceItems, setInstanceItems] = useState<InstanceItemRow[]>([]);
-  const [checklistLoading, setChecklistLoading] = useState(false);
+  // Which unit's checklist has loaded; loading until it matches the one picked.
+  const [checklistLoadedFor, setChecklistLoadedFor] = useState<string | null>(null);
   const [noActiveChecklist, setNoActiveChecklist] = useState(false);
 
   // Expenses
@@ -163,17 +167,8 @@ export default function HousekeepingPage() {
   const [category, setCategory] = useState("general");
   const [amount, setAmount] = useState("");
 
-  useEffect(() => {
-    document.title = "Housekeeping — Integrio";
-    const u = requireRole(["housekeeping"], router);
-    if (u) {
-      setUser(u);
-      loadEverything(u);
-    }
-  }, []);
-
+  // First load only: `loading` starts true.
   async function loadEverything(u: IntegrioUser) {
-    setLoading(true);
 
     // Read-only fetch — does NOT create or modify a log. Clock-in already
     // happened at login (see login page). This just powers the badge.
@@ -240,8 +235,6 @@ export default function HousekeepingPage() {
 
   async function loadChecklist(u: IntegrioUser, propertyId: string) {
     if (!propertyId) return;
-    setChecklistLoading(true);
-    setNoActiveChecklist(false);
     const ownerId = u.owner_id ?? u.id;
     try {
       const res = await fetch(
@@ -254,6 +247,7 @@ export default function HousekeepingPage() {
         setInstanceItems([]);
         setInstanceId(null);
       } else {
+        setNoActiveChecklist(false);
         setChecklistTitle(json.checklist.title);
         setChecklistItems(json.items || []);
         setInstanceId(json.instance?.id || null);
@@ -262,11 +256,21 @@ export default function HousekeepingPage() {
     } catch {
       setNoActiveChecklist(true);
     }
-    setChecklistLoading(false);
+    setChecklistLoadedFor(propertyId);
   }
 
   useEffect(() => {
+    document.title = "Housekeeping — Integrio";
+    const u = requireRole(HOUSEKEEPING, router);
+    // Its state is set after the network calls; the rule can't see past the awaits.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (u) loadEverything(u);
+  }, []);
+
+  useEffect(() => {
     if (user && selectedPropertyId && activeTab === "Checklist") {
+      // Its state is set after the fetch; the rule can't see past the await.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       loadChecklist(user, selectedPropertyId);
     }
   }, [selectedPropertyId, activeTab]);
@@ -817,7 +821,7 @@ export default function HousekeepingPage() {
                 </div>
 
                 <div style={{ ...cardStyle, padding: "22px 24px" }}>
-                  {checklistLoading ? (
+                  {checklistLoadedFor !== selectedPropertyId ? (
                     <div role="status" aria-label="Loading checklist" className="flex flex-col gap-3">
                       {[0, 1, 2, 3].map((i) => (
                         <div key={i} className="flex items-center gap-3">

@@ -235,7 +235,21 @@ export async function POST(req: NextRequest) {
   // --- Auth ---
   const denied = botAuthError(req);
   if (denied) return denied;
-  let body: any;
+  let body: {
+    ownerId?: string;
+    propertyId?: string;
+    unitNumber?: string;
+    guestName?: string;
+    guestEmail?: string;
+    contactNo?: string;
+    guestCount?: number | string;
+    platform?: string;
+    stayType?: string;
+    checkIn?: string;
+    checkOut?: string;
+    notes?: string;
+    psid?: string;
+  } | null;
   try {
     body = await req.json();
   } catch {
@@ -378,7 +392,8 @@ export async function POST(req: NextRequest) {
 
   // --- Find first available unit among candidates ---
   let resolvedProperty: { id: string; name: string } | null = null;
-  let lastConflict: any = null;
+  // Only echoed back in the 409 answer.
+  let lastConflict: unknown = null;
 
   for (const prop of candidateProperties) {
     const { data: existing, error: fetchErr } = await supabase

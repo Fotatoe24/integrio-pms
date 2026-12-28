@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, IntegrioUser } from "@/lib/session";
+import { allowedUser, requireRole, useCurrentUser, IntegrioUser } from "@/lib/session";
 import { expenseNotes as notesApi } from "@/lib/expense-notes-client";
 import { useToast } from "@/components/feedback";
 import { Plus } from "lucide-react";
@@ -10,6 +10,8 @@ import { Btn, Field, Modal, inputClass } from "@/components/addon-ui";
 import { readCache, writeCache } from "@/lib/cache";
 import { SkeletonList, SkeletonStats } from "@/components/ui/Skeleton";
 import { Pagination, usePagination } from "@/components/ui/Pagination";
+
+const AUDITOR = ["auditor"];
 
 const AUDIT_CACHE_KEY = "auditor:snapshot";
 
@@ -121,7 +123,8 @@ type Tab = (typeof TABS)[number];
 
 export default function AuditorPage() {
   const router = useRouter();
-  const [user, setUser] = useState<IntegrioUser | null>(null);
+  // The signed-in auditor; null (and a redirect) for anyone else.
+  const user = allowedUser(useCurrentUser(), AUDITOR);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -158,11 +161,8 @@ export default function AuditorPage() {
 
   useEffect(() => {
     document.title = "Auditor — Integrio";
-    const u = requireRole(["auditor"], router);
-    if (u) {
-      setUser(u);
-      loadAll(u);
-    }
+    const u = requireRole(AUDITOR, router);
+    if (u) loadAll(u);
   }, []);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the account comes from the session cookie

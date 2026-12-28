@@ -9,6 +9,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { getAccount, notSignedIn } from "@/lib/server-session";
 
+/** The owner of a bill's unit, from a `Property:propertyId(owner_id)` select. */
+function billOwner(bill: unknown): string | undefined {
+  const prop = (bill as { Property?: { owner_id?: string } | { owner_id?: string }[] | null }).Property;
+  return Array.isArray(prop) ? prop[0]?.owner_id : prop?.owner_id;
+}
+
 async function ownerPropertyIds(ownerId: string) {
   const { data } = await supabaseAdmin
     .from("Property")
@@ -149,7 +155,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Bill not found" }, { status: 404 });
   }
   const belongsToOwner =
-    (existing as any).Property?.owner_id === owner_id;
+    billOwner(existing) === owner_id;
   if (!belongsToOwner) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -195,7 +201,7 @@ export async function DELETE(req: NextRequest) {
     .eq("id", id)
     .maybeSingle();
 
-  if (!existing || (existing as any).Property?.owner_id !== ownerId) {
+  if (!existing || billOwner(existing) !== ownerId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

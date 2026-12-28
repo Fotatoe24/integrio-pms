@@ -52,10 +52,11 @@ export async function GET(req: NextRequest) {
     .select("*")
     .in("propertyId", propertyIds);
 
-  function balanceFor(b: any) {
+  type PaidRow = { status: string; amount: number | string | null };
+  function balanceFor(b: { totalFee?: number | string | null; Payment?: PaidRow[] | null }) {
     const paid = (b.Payment || [])
-      .filter((p: any) => p.status === "PAID" || p.status === "COMPLETED")
-      .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+      .filter((p) => p.status === "PAID" || p.status === "COMPLETED")
+      .reduce((sum: number, p) => sum + Number(p.amount || 0), 0);
     return Number(b.totalFee || 0) - paid;
   }
 

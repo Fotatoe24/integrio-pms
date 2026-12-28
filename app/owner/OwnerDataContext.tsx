@@ -2,10 +2,12 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { requireRole, logout, IntegrioUser } from "@/lib/session";
+import { allowedUser, requireRole, logout, useCurrentUser, IntegrioUser } from "@/lib/session";
 import { readCache, writeCache } from "@/lib/cache";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { Employee, ExpenseNote, Payment, Receiver, Booking, Property, RedFlag } from "./types";
+
+const OWNER_ROLES = ["OWNER_ADMIN", "CO_OWNER", "ADMIN"];
 
 interface OwnerDataContextValue {
   user: IntegrioUser | null;
@@ -84,7 +86,8 @@ export function useOwnerData() {
 
 export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [user, setUser] = useState<IntegrioUser | null>(null);
+  // The signed-in owner; null (and a redirect) for anyone else.
+  const user = allowedUser(useCurrentUser(), OWNER_ROLES);
   const [loading, setLoading] = useState(true);
   const { resolvedTheme: theme, setTheme } = useTheme();
 
@@ -151,9 +154,10 @@ export function OwnerDataProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.title = "Owner — Integrio";
-    const u = requireRole(["OWNER_ADMIN", "CO_OWNER", "ADMIN"], router);
+    const u = requireRole(OWNER_ROLES, router);
     if (u) {
-      setUser(u);
+      // Paints the cached dashboard at once on purpose, then refreshes it.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       loadAll(u);
       loadFlags(u);
     }

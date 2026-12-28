@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const { data: ownProps } = await supabase.from("Property").select("id").eq("owner_id", owner.ownerId);
   const ownIds = (ownProps ?? []).map((p) => p.id);
 
-  let body: any;
+  let body: { bookingId?: string; unitNumber?: string; guestPhone?: string } | null;
   try {
     body = await req.json();
   } catch {
@@ -39,7 +39,15 @@ export async function POST(req: NextRequest) {
 
   const { bookingId, unitNumber, guestPhone } = body || {};
 
-  let bookingRow: any = null;
+  let bookingRow: {
+    id: string;
+    status: string;
+    checkIn: string;
+    checkOut: string;
+    stayType: string | null;
+    totalFee: number | null;
+    Property?: { name?: string | null } | { name?: string | null }[] | null;
+  } | null = null;
 
   if (bookingId) {
     const { data, error } = await supabase
@@ -96,7 +104,8 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const unitLabel = bookingRow.Property?.name ?? unitNumber ?? "";
+  const unit = Array.isArray(bookingRow.Property) ? bookingRow.Property[0] : bookingRow.Property;
+  const unitLabel = unit?.name ?? unitNumber ?? "";
   const checkInLabel = new Intl.DateTimeFormat("en-PH", {
     timeZone: "Asia/Manila",
     month: "short",

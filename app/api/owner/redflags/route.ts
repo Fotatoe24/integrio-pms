@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const ownerId = account.ownerId;
 
   const today = manilaDateString();
-  const flags: any[] = [];
+  const flags: { type: string; severity: "warn" | "danger" | "info"; message: string }[] = [];
 
   // 1. Punctuality
   const { data: staff } = await supabaseAdmin
@@ -63,9 +63,10 @@ export async function GET(req: NextRequest) {
 
   for (const b of bookings || []) {
     const checkInDate = b.checkIn?.slice(0, 10);
-    const paid = (b.Payment || [])
-      .filter((p: any) => p.status === "PAID" || p.status === "COMPLETED")
-      .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+    const payments: { status: string; amount: number | string | null }[] = b.Payment || [];
+    const paid = payments
+      .filter((p) => p.status === "PAID" || p.status === "COMPLETED")
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
     const balance = Number(b.totalFee || 0) - paid;
 
     if (checkInDate === today) {

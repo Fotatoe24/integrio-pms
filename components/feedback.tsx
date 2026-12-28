@@ -65,7 +65,9 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const [msg, setMsg] = useState<ToastMsg | null>(null);
   const [ask, setAsk] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
   const askRef = useRef(ask);
-  askRef.current = ask;
+  useEffect(() => {
+    askRef.current = ask;
+  }, [ask]);
 
   useEffect(() => {
     if (!msg) return;

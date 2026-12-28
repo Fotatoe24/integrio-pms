@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
       .select()
       .single();
 
-    const items = (checklist.ChecklistItem || []).map((ci: any) => ({
+    const items = (checklist.ChecklistItem || []).map((ci: { id: string }) => ({
       instanceId: newInstance.id,
       checklistItemId: ci.id,
     }));
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     checklist,
     items: checklist.ChecklistItem.sort(
-      (a: any, b: any) => a.sort_order - b.sort_order
+      (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order
     ),
     instance,
   });
