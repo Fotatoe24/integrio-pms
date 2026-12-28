@@ -18,6 +18,8 @@ const PUBLIC_ROUTES = [
   "/api/cron", // protected by CRON_SECRET
   "/api/bot", // called by the external booking bot
   "/api/health", // Parola uptime monitor; returns only {"status":"ok"|"error"}
+  "/kiosk", // shared tablet; works by its kiosk cookie and each person's PIN
+  "/api/kiosk",
 ];
 
 function isPublic(pathname: string) {

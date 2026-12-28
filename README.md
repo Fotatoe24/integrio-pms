@@ -41,7 +41,7 @@ Run them before pushing a change to a page or an API route.
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser Supabase client |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase client (API routes) |
 | `JWT_SECRET` | Signs the `auth-token` session cookie (**set in production**) |
-| `CRON_SECRET` | Protects `/api/cron/sync-ical` |
+| `CRON_SECRET` | Protects the cron routes (`/api/cron/sync-ical`, `/api/cron/staff-clock`); 16 characters or more |
 | SMTP settings in `lib/mailer.ts` | Invite and password-reset emails |
 
 ## Database changes
@@ -61,6 +61,7 @@ editor, in filename order. All of them are safe to run again.
 | `20261225_rls_lockdown.sql` | Row-level security on every table, so only the server (service role) reads and writes data |
 | `20261226_auth_attempts.sql` | `AuthAttempt` table for sign-in and password-reset rate limits shared across server instances |
 | `20261228_booking_clash_guard.sql` | A trigger on `Booking` that refuses a clashing save inside the database (same rule as `lib/booking-conflict.ts`, one save per unit at a time), so two people booking the same slot at once can't both get it. Airbnb imports are never refused |
+| `20261229_staff_clock.sql` | Private `staff-photos` storage bucket for kiosk punch photos, and an index for the staff-clock cron |
 
 ## Creating accounts
 
@@ -165,7 +166,7 @@ The platform admin switches features on or off per account on
 | Restaurant POS | `pos_enabled` | off | `/pos` for owners, bookers and staff: take orders, open tabs, charge, void, link an order to an in-house stay. Owners manage the menu on `/pos/menu`. |
 | Banquets | `banquet_enabled` | off | `/banquets` for owners, bookers and staff: function-room events, deposits and payments, with no double-booking of a venue. Owners manage venues and can delete events and payments. |
 | Inventory | `inventory_enabled` | off | `/inventory`: supplies, linens and assets in storage, units and the laundry, with par levels, a movement log and stock counts. Housekeeping gets a per-unit panel in the Checklist tab. See [Inventory](#inventory). |
-| Staffing | `staffing_enabled` | off | Staff pay, permissions, pay rules and holidays on `/staff/settings` (owners). Schedules, time clock, timesheets, leave and payroll come next. See [Staffing](#staffing). |
+| Staffing | `staffing_enabled` | off | Setup on `/staff/settings` (owners), the team schedule (`/staff/schedule`), My schedule (`/staff/me`), the time clock (`/staff/clock`) and the kiosk tablet (`/kiosk`). Timesheets, leave and payroll come next. See [Staffing](#staffing). |
 
 Only the platform admin can switch Restaurant POS, Banquets, Inventory and
 Staffing; owners can't.
@@ -326,6 +327,48 @@ account's Staffing switch on.
   shifts, late grace, auto clock-out, allowed networks, pay period, overtime
   threshold.
 
+**Schedule** (`/staff/schedule`): a Monday-to-Sunday week, one row per
+person plus open shifts. Owners and people allowed to build the schedule add
+a shift by typing it ("9-5", "10pm-6am") or from a saved template; shifts are
+drafts until the week is published, and "Copy last week" brings last week's
+shifts over as drafts. Shifts that overlap, leave less rest than the setting,
+go over the daily or weekly hour cap, or fall on a rest day get a warning.
+Owners also see the week's estimated pay. Deleting a published shift cancels
+it, so the person sees it was taken off. Everyone else sees the published
+schedule, without pay.
+
+**My schedule** (`/staff/me`): your published shifts from last week to six
+weeks ahead. When the owner turns on "Staff must accept their shifts", each
+one has an Accept button; changing a shift's person or time needs accepting
+again.
+
+**Time clock** (`/staff/clock`): clock in, start and end breaks, clock out,
+and this week's punches. The server takes the time. A clock-in links to the
+person's published shift that has started or starts within 2 hours, and is
+late past the late grace minutes; the owner is told about late and very early
+(over 15 minutes) clock-ins. Optional checks in Staff setup: **allowed
+networks** (IP addresses or ranges, also for the kiosk) and **allowed areas**
+(a point and radius, optionally for one unit; web clock-ins share the phone's
+location, and a shift at a unit with its own area must be clocked there).
+Owners and timesheet approvers also see who's on the clock now.
+
+**Kiosk** (`/kiosk`): a shared tablet. The owner signs in on it once, opens
+`/kiosk` and names it; it gets a year-long kiosk cookie (only its hash is
+stored) and works signed out from then on. Staff tap their name and enter
+their PIN. Five wrong PINs lock that person out for 15 minutes (twenty on
+one account lock the kiosk). With "Kiosk takes a photo" on, clock-ins and
+clock-outs take a small photo into the private `staff-photos` bucket. Owners
+stop a kiosk in Staff setup → Settings → Kiosk tablets.
+
+**Cron** (`/api/cron/staff-clock`): call it every 15 minutes with
+`Authorization: Bearer $CRON_SECRET` (Vercel's Hobby plan allows only daily
+crons, so use cron-job.org or similar, like the iCal sync). It closes punches
+left open at the owner's auto clock-out time, 4 hours after the shift ends,
+or 16 hours after clock-in, whichever comes first, flags them for review and
+tells the person; and it tells the owner once about each published shift
+nobody clocked into 15 minutes after its start. Notifications are queued in
+`StaffNotification` for now; sending them comes with the notifications step.
+
 **How pay is worked out** (`lib/staffing/pay.ts`, shared by schedule
 estimates and payroll): each entry is split into minutes less its unpaid
 break. Overtime is past the daily threshold within a workday (the Manila date
@@ -365,6 +408,12 @@ bucket, max 1 MB), avatar colour, theme and password change.
   default Philippine rules and holidays (pure, unit tested)
 - `lib/staffing/server.ts`: first-use staffing setup and the shapes its API
   routes return
+- `lib/staffing/schedule.ts`: week dates and the schedule warnings (overlap,
+  rest, hour caps, rest days); pure, unit tested
+- `lib/staffing/clock.ts`: time clock rules (allowed areas, networks, which
+  shift a punch belongs to, late, breaks, auto clock-out, no-shows); pure,
+  unit tested. `lib/staffing/clock-server.ts` records punches for the web
+  clock and the kiosk
 - `lib/addon-money.ts`: server reads of add-on money for the rest of the app
   (income rows, room charges, calendar events), skipped when a feature is off
 - `lib/inventory.ts`: inventory kinds, movement rules, who may move what and

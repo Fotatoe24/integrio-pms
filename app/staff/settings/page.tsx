@@ -3,7 +3,8 @@
 // with a calculator to check them, holidays, leave types and settings.
 import { useConfirm } from "@/components/feedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calculator, KeyRound, Pencil, Plus, Trash2, UserPlus, Users } from "lucide-react";
+import { Calculator, KeyRound, LocateFixed, Pencil, Plus, Tablet, Trash2, UserPlus, Users } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
   AddonPage,
@@ -48,6 +49,7 @@ interface Settings {
   auto_clockout_time: string | null;
   late_grace_minutes: number;
   ip_allowlist: string[];
+  geofence: { propertyId: string | null; lat: number; lng: number; radius_m: number }[] | null;
   kiosk_photo: boolean;
   leave_visibility: "OWN" | "APPROVED" | "ALL";
   pay_period: "SEMI_MONTHLY" | "WEEKLY" | "MONTHLY";
@@ -78,7 +80,15 @@ interface Setup {
   holidays: Holiday[];
   leaveTypes: LeaveType[];
   properties: { id: string; name: string }[];
+  kiosks?: { id: string; name: string; lastSeenAt: string | null; createdAt: string }[];
   warnings: string[];
+}
+interface FenceDraft {
+  key: number;
+  propertyId: string;
+  lat: string;
+  lng: string;
+  radiusM: string;
 }
 
 type Tab = "people" | "rules" | "calendar" | "settings";
@@ -177,7 +187,7 @@ export default function StaffSetupPage() {
       ) : tab === "calendar" ? (
         <CalendarTab data={data} save={save} onError={setError} />
       ) : (
-        <SettingsTab data={data} save={save} />
+        <SettingsTab data={data} save={save} onError={setError} />
       )}
     </AddonPage>
   );
@@ -996,7 +1006,7 @@ function CalendarTab({ data, save, onError }: { data: Setup; save: Save; onError
 
 /* ── Settings ──────────────────────────────────────────────────── */
 
-function SettingsTab({ data, save }: { data: Setup; save: Save }) {
+function SettingsTab({ data, save, onError }: { data: Setup; save: Save; onError: (m: string) => void }) {
   const s = data.settings;
   const initial = useMemo(
     () => ({
@@ -1014,6 +1024,9 @@ function SettingsTab({ data, save }: { data: Setup; save: Save }) {
       leaveVisibility: s.leave_visibility,
       payPeriod: s.pay_period,
       ipAllowlist: (s.ip_allowlist ?? []).join("\n"),
+      geofence: (s.geofence ?? []).map(
+        (g, i): FenceDraft => ({ key: i, propertyId: g.propertyId ?? "", lat: String(g.lat), lng: String(g.lng), radiusM: String(g.radius_m) })
+      ),
     }),
     [s]
   );
@@ -1035,6 +1048,7 @@ function SettingsTab({ data, save }: { data: Setup; save: Save }) {
             .split(/[\s,]+/)
             .map((x) => x.trim())
             .filter(Boolean),
+          geofence: f.geofence.map((g) => ({ propertyId: g.propertyId || null, lat: g.lat, lng: g.lng, radiusM: g.radiusM })),
         },
         "Settings saved."
       );
@@ -1054,7 +1068,7 @@ function SettingsTab({ data, save }: { data: Setup; save: Save }) {
     <>
       <ErrorBanner message={error} onClose={() => setError("")} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="grid gap-3 p-4">
+        <Card className="grid content-start gap-3 p-4">
           <h3 className="text-sm font-bold">Schedule</h3>
           <Toggle checked={f.requireShiftAcceptance} onChange={(v) => set({ requireShiftAcceptance: v })} label="Staff must accept their shifts" />
           <Toggle
@@ -1076,7 +1090,7 @@ function SettingsTab({ data, save }: { data: Setup; save: Save }) {
             </select>
           </Field>
         </Card>
-        <Card className="grid gap-3 p-4">
+        <Card className="grid content-start gap-3 p-4">
           <h3 className="text-sm font-bold">Time clock</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             {num("lateGraceMinutes", "Late after (minutes)", "Clocking in this long after the start counts as late.")}
@@ -1089,7 +1103,9 @@ function SettingsTab({ data, save }: { data: Setup; save: Save }) {
           <Field label="Allowed networks (optional)" hint="Clock-ins only from these IP addresses, one per line. Blank: anywhere.">
             <textarea value={f.ipAllowlist} onChange={(e) => set({ ipAllowlist: e.target.value })} className={cn(inputClass, "h-20 py-2")} placeholder="203.0.113.7" />
           </Field>
+          <FenceEditor value={f.geofence} onChange={(geofence) => set({ geofence })} properties={data.properties} />
         </Card>
+        <KioskCard kiosks={data.kiosks ?? []} save={save} onError={onError} />
         <Card className="grid gap-3 p-4 lg:col-span-2">
           <h3 className="text-sm font-bold">Pay</h3>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -1115,5 +1131,135 @@ function SettingsTab({ data, save }: { data: Setup; save: Save }) {
         </Btn>
       </div>
     </>
+  );
+}
+
+function FenceEditor({ value, onChange, properties }: { value: FenceDraft[]; onChange: (v: FenceDraft[]) => void; properties: { id: string; name: string }[] }) {
+  const [locating, setLocating] = useState<number | null>(null);
+  const [hint, setHint] = useState("");
+  const update = (key: number, patch: Partial<FenceDraft>) => onChange(value.map((g) => (g.key === key ? { ...g, ...patch } : g)));
+  const nextKey = () => Math.max(0, ...value.map((g) => g.key + 1));
+
+  function here(key: number) {
+    if (!navigator.geolocation) {
+      setHint("This browser can't share its location. Type the coordinates instead.");
+      return;
+    }
+    setLocating(key);
+    setHint("");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        update(key, { lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6) });
+        setLocating(null);
+      },
+      () => {
+        setHint("Couldn't get your location. Allow location access, or type the coordinates (from Google Maps: right-click the place).");
+        setLocating(null);
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  }
+
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 text-sm font-semibold">Allowed areas (optional)</legend>
+      <p className="text-xs text-[var(--brand-text-muted)]">
+        Web clock-ins only within these areas. A shift at a unit with its own area must be clocked there. None: anywhere. The kiosk tablet doesn&apos;t need one.
+      </p>
+      {value.map((g, i) => (
+        <div key={g.key} className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--brand-border)] p-3 sm:grid-cols-[1fr_1fr_0.7fr_auto]" role="group" aria-label={`Allowed area ${i + 1}`}>
+          <Field label="Unit" className="col-span-2 sm:col-span-4">
+            <select value={g.propertyId} onChange={(e) => update(g.key, { propertyId: e.target.value })} className={inputClass}>
+              <option value="">Any shift</option>
+              {properties.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Latitude">
+            <input inputMode="decimal" value={g.lat} onChange={(e) => update(g.key, { lat: e.target.value })} className={inputClass} placeholder="14.5649" />
+          </Field>
+          <Field label="Longitude">
+            <input inputMode="decimal" value={g.lng} onChange={(e) => update(g.key, { lng: e.target.value })} className={inputClass} placeholder="121.0365" />
+          </Field>
+          <Field label="Radius (m)">
+            <input type="number" min={25} max={5000} step={25} value={g.radiusM} onChange={(e) => update(g.key, { radiusM: e.target.value })} className={inputClass} />
+          </Field>
+          <div className="col-span-2 flex items-end gap-2 sm:col-span-1">
+            <Btn size="sm" type="button" onClick={() => here(g.key)} disabled={locating !== null} aria-label={`Use my location for area ${i + 1}`}>
+              <LocateFixed size={14} aria-hidden /> {locating === g.key ? "Locating…" : "Here"}
+            </Btn>
+            <Btn size="sm" type="button" variant="danger" onClick={() => onChange(value.filter((x) => x.key !== g.key))} aria-label={`Remove area ${i + 1}`}>
+              <Trash2 size={14} aria-hidden />
+            </Btn>
+          </div>
+        </div>
+      ))}
+      {hint && (
+        <p className="text-xs text-[var(--danger)]" role="alert">
+          {hint}
+        </p>
+      )}
+      <div>
+        <Btn size="sm" type="button" onClick={() => onChange([...value, { key: nextKey(), propertyId: "", lat: "", lng: "", radiusM: "150" }])}>
+          <Plus size={14} aria-hidden /> Add an area
+        </Btn>
+      </div>
+    </fieldset>
+  );
+}
+
+function KioskCard({ kiosks, save, onError }: { kiosks: NonNullable<Setup["kiosks"]>; save: Save; onError: (m: string) => void }) {
+  const confirm = useConfirm();
+  const seen = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not yet";
+
+  async function revoke(k: { id: string; name: string }) {
+    const ok = await confirm({
+      title: `Stop using ${k.name} as a kiosk?`,
+      body: "It stops working at once. You can set it up again later.",
+      confirmLabel: "Stop kiosk",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await save({ kind: "kiosk_revoke", id: k.id }, `${k.name} is no longer a kiosk.`);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "Couldn't stop the kiosk.");
+    }
+  }
+
+  return (
+    <Card className="grid content-start gap-3 p-4">
+      <h3 className="flex items-center gap-2 text-sm font-bold">
+        <Tablet size={16} aria-hidden /> Kiosk tablets
+      </h3>
+      <p className="text-sm text-[var(--brand-text-muted)]">
+        A shared tablet where staff tap their name and enter their PIN to clock in. To set one up, sign in as yourself on the tablet and open{" "}
+        <Link href="/kiosk" className="font-semibold text-[var(--brand-accent)] hover:underline">
+          the kiosk page
+        </Link>
+        . Each person needs a PIN (People tab).
+      </p>
+      {kiosks.length === 0 ? (
+        <p className="text-sm">No kiosk tablets yet.</p>
+      ) : (
+        <ul className="divide-y divide-[var(--brand-border)] rounded-xl border border-[var(--brand-border)]">
+          {kiosks.map((k) => (
+            <li key={k.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+              <span>
+                <span className="font-bold">{k.name}</span>
+                <span className="block text-xs text-[var(--brand-text-muted)]">Last used {seen(k.lastSeenAt)}</span>
+              </span>
+              <Btn size="sm" variant="danger" onClick={() => revoke(k)}>
+                Stop
+              </Btn>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

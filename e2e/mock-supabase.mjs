@@ -106,6 +106,10 @@ const DEFAULTS = {
   StaffSettings: { require_shift_acceptance: false, allow_self_timesheets: false, allow_auto_swaps: false, auto_clockout_time: null, late_grace_minutes: 5, geofence: null, ip_allowlist: [], kiosk_photo: false, leave_visibility: "OWN", pay_period: "SEMI_MONTHLY", ot_daily_hours: 8, daily_hour_cap: 12, weekly_hour_cap: 48, min_rest_hours: 8, monthly_divisor_days: 261 },
   LeaveType: { paid: true, counts_against_allowance: true, color: null, is_active: true },
   PayRule: { config: {}, mode: "MULTIPLIER", priority: 0, is_active: true },
+  TimeEntry: { shiftId: null, clock_out: null, break_minutes: 0, source: "WEB", clock_in_lat: null, clock_in_lng: null, clock_out_lat: null, clock_out_lng: null, clock_in_ip: null, photo_url: null, is_late: false, status: "OPEN", approved_by: null, approved_at: null, edited_by: null, edit_reason: null, auto_closed: false },
+  BreakEntry: { ended_at: null, paid: false },
+  KioskDevice: { last_seen_at: null, revoked_at: null },
+  StaffNotification: { employeeId: null, payload: {}, channel: "IN_APP", status: "QUEUED", sent_at: null, read_at: null, error: null },
 };
 const NO_ID = ["InventoryStock", "InventoryPar"];
 const UUID_COLS = ["id", "venue_id", "event_id", "order_id", "menu_item_id", "item_id", "count_id"];
@@ -316,6 +320,19 @@ http
         globalThis.uploads = (globalThis.uploads || 0) + 1;
         console.log("upload", key);
         return res.writeHead(200, h).end(JSON.stringify({ Key: key, Id: "x" }));
+      });
+      return;
+    }
+    // Test-only: change rows in place, e.g. move a punch into the past.
+    //   POST /__patch/<table>  { "match": { "id": "..." }, "set": { ... } }
+    if (url.pathname.startsWith("/__patch/") && req.method === "POST") {
+      let b = ""; req.on("data", (d) => (b += d));
+      req.on("end", () => {
+        const t = url.pathname.slice(9);
+        const { match = {}, set = {} } = JSON.parse(b || "{}");
+        let n = 0;
+        for (const r of fixtures[t] ?? []) if (Object.entries(match).every(([k, v]) => r[k] === v)) { Object.assign(r, set); n++; }
+        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ patched: n }));
       });
       return;
     }

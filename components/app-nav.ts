@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CalendarCheck,
   CalendarRange,
+  Timer,
   Boxes,
   Building2,
   CalendarDays,
@@ -60,6 +61,7 @@ export interface NavSection {
 // Staffing for team members: their own shifts and the published team schedule.
 const TEAM_SCHEDULE: NavItem[] = [
   { href: "/staff/me", label: "My schedule", icon: CalendarCheck, feature: "staffing" },
+  { href: "/staff/clock", label: "Time clock", icon: Timer, feature: "staffing" },
   { href: "/staff/schedule", label: "Team schedule", icon: CalendarRange, feature: "staffing" },
 ];
 
@@ -118,6 +120,7 @@ const OWNER_NAV: NavSection[] = [
     collapsible: true,
     items: [
       { href: "/staff/schedule", label: "Schedule", icon: CalendarRange, feature: "staffing" },
+      { href: "/staff/clock", label: "Time clock", icon: Timer, feature: "staffing" },
       { href: "/staff/settings", label: "Staff setup", icon: SlidersHorizontal, feature: "staffing" },
     ],
   },

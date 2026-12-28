@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   if (setup.error) return staffError(setup.error);
 
   const year = Number(manilaDateString().slice(0, 4));
-  const [settings, employees, logins, rules, holidays, leaveTypes, properties] = await Promise.all([
+  const [settings, employees, logins, rules, holidays, leaveTypes, properties, kiosks] = await Promise.all([
     supabaseAdmin.from("StaffSettings").select("*").eq("owner_id", ownerId).single(),
     loadEmployees(ownerId),
     supabaseAdmin.from("User").select("id, email, status").eq("owner_id", ownerId),
@@ -52,6 +52,7 @@ export async function GET(req: NextRequest) {
       .order("date"),
     supabaseAdmin.from("LeaveType").select("id, name, paid, counts_against_allowance, color, is_active").eq("owner_id", ownerId).order("name"),
     supabaseAdmin.from("Property").select("id, name").eq("owner_id", ownerId).order("name"),
+    supabaseAdmin.from("KioskDevice").select('id, name, last_seen_at, "createdAt"').eq("owner_id", ownerId).is("revoked_at", null).order("createdAt"),
   ]);
   for (const r of [settings, employees, rules, holidays, leaveTypes]) if (r.error) return staffError(r.error);
   const loginOf = new Map((logins.data ?? []).map((u) => [String(u.id), u]));
@@ -70,6 +71,8 @@ export async function GET(req: NextRequest) {
       isActive: t.is_active,
     })),
     properties: properties.data ?? [],
+    // Older databases may not have the kiosk table yet: show none rather than fail.
+    kiosks: (kiosks.data ?? []).map((k) => ({ id: k.id, name: k.name, lastSeenAt: k.last_seen_at, createdAt: k.createdAt })),
     warnings: setup.warnings,
   });
 }
@@ -127,6 +130,24 @@ function readSettings(b: Record<string, unknown>): Record<string, unknown> | str
     if (ips.some((ip) => !/^[0-9a-f:.]+(\/\d{1,3})?$/i.test(ip))) return "Use IP addresses like 203.0.113.7 or 203.0.113.0/24.";
     out.ip_allowlist = [...new Set(ips)];
   }
+  if (b.geofence !== undefined) {
+    // [{ propertyId?, lat, lng, radiusM }] stored as [{ propertyId, lat, lng, radius_m }].
+    if (b.geofence === null) out.geofence = null;
+    else {
+      if (!Array.isArray(b.geofence)) return "Allowed areas must be a list.";
+      if (b.geofence.length > 20) return "At most 20 allowed areas.";
+      const fences = [];
+      for (const f of b.geofence as Record<string, unknown>[]) {
+        const lat = num(f?.lat, -90, 90);
+        const lng = num(f?.lng, -180, 180);
+        const radius = num(f?.radiusM, 25, 5000);
+        if (lat === null || lng === null) return "Each allowed area needs a latitude (-90 to 90) and longitude (-180 to 180).";
+        if (radius === null) return "An allowed area's radius must be 25 to 5000 metres.";
+        fences.push({ propertyId: f.propertyId ? String(f.propertyId) : null, lat, lng, radius_m: Math.round(radius) });
+      }
+      out.geofence = fences.length ? fences : null;
+    }
+  }
   if (!Object.keys(out).length) return "Nothing to change.";
   return out;
 }
@@ -140,8 +161,27 @@ export async function PATCH(req: NextRequest) {
   if (b.kind === "settings") {
     const fields = readSettings(b);
     if (typeof fields === "string") return badRequest(fields);
+    const fenceUnits = [...new Set(((fields.geofence as { propertyId: string | null }[] | null) ?? []).map((f) => f.propertyId).filter((x): x is string => !!x))];
+    if (fenceUnits.length) {
+      const { data: units, error: unitError } = await supabaseAdmin.from("Property").select("id").eq("owner_id", ownerId).in("id", fenceUnits);
+      if (unitError) return staffError(unitError);
+      if ((units ?? []).length !== fenceUnits.length) return badRequest("An allowed area names a unit that isn't yours.");
+    }
     const { error } = await supabaseAdmin.from("StaffSettings").update(fields).eq("owner_id", ownerId);
     return error ? staffError(error) : NextResponse.json({ ok: true });
+  }
+
+  if (b.kind === "kiosk_revoke") {
+    const { data, error } = await supabaseAdmin
+      .from("KioskDevice")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("owner_id", ownerId)
+      .eq("id", String(b.id ?? ""))
+      .is("revoked_at", null)
+      .select("id");
+    if (error) return staffError(error);
+    if (!data?.length) return NextResponse.json({ error: "Kiosk not found" }, { status: 404 });
+    return NextResponse.json({ ok: true });
   }
 
   if (b.kind === "employee") {

@@ -233,6 +233,8 @@ let s1, s2, s3, s4;
   check("page title", (await p.title()).startsWith("Schedule"));
   await p.getByRole("button", { name: "Next week" }).click();
   await p.getByRole("table").waitFor({ timeout: 8000 });
+  const label = (await p.locator("main h2").first().innerText()).trim();
+  check("week heading reads like Jan 4 – 10, 2027", /^[A-Z][a-z]{2} \d{1,2}(, \d{4})? – ([A-Z][a-z]{2} )?\d{1,2}, \d{4}$/.test(label), label);
   const body = await p.locator("main").innerText();
   check("grid shows people and the open row", /Ana Booker/.test(body) && /Rosa/.test(body) && /Open shifts/.test(body));
   check("a warning shows on the Sunday shift", (await p.getByRole("button", { name: /warning: .*rest day/ }).count()) === 1);
