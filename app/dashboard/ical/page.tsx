@@ -62,23 +62,24 @@ export default function IcalPage() {
         return;
       }
 
-      setResults((r) => ({
-        ...r,
-        [property.id]: `✅ Done! ${data.imported} new booking${
-          data.imported !== 1 ? "s" : ""
-        } imported, ${data.skipped} already existed.`,
-      }));
+      const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      const parts = [`${plural(data.imported ?? 0, "new booking")} imported`];
+      if (data.updated) parts.push(`${plural(data.updated, "stay")} moved to new dates`);
+      if (data.cancelled) parts.push(`${plural(data.cancelled, "stay")} cancelled on the calendar site`);
+      parts.push(`${data.skipped ?? 0} unchanged`);
+      setResults((r) => ({ ...r, [property.id]: `✅ Done! ${parts.join(", ")}.` }));
 
       // refresh so lastSyncedAt reflects the sync we just triggered
       loadProperties();
     } catch (err) {
       setResults((r) => ({
         ...r,
-        [property.id]: `❌ Sync failed: ${String(err)}`,
+        [property.id]: `❌ Couldn't reach the server: ${err instanceof Error ? err.message : String(err)}`,
       }));
+    } finally {
+      // Also after a failed sync, so the button can be pressed again.
+      setSyncing(null);
     }
-
-    setSyncing(null);
   }
 
   function copyOurLink(token: string, id: string) {

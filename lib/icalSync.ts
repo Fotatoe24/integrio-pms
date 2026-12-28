@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { lazyClient, requireEnv } from "@/lib/lazy-supabase";
 import { fetchIcal } from "@/lib/ical-url";
 import { manilaInstant } from "@/lib/booking-rates";
+import { readAll } from "@/lib/read-all";
 
 // Created on first use, so importing this never needs the settings.
 export const supabaseAdmin = lazyClient(() =>
@@ -11,55 +12,91 @@ export const supabaseAdmin = lazyClient(() =>
   )
 );
 
+type ImportedStay = { id: string; externalUid: string; checkIn: string; checkOut: string; status: string; notes: string | null };
+
+/** A text value from an iCal line: \n, \, \; and \\ escapes undone. */
+function icalText(v: string) {
+  return v.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim();
+}
+
+/** YYYY-MM-DD from an iCal DATE or DATE-TIME value. */
+function icalDay(v: string) {
+  const d = v.replace(/T.*$/, "");
+  return /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
+}
+
+/** The value of the first `NAME` or `NAME;params` line in an event. */
+function prop(event: string, name: string) {
+  return new RegExp(`^${name}(?:;[^:\\r\\n]*)?:(.*)$`, "m").exec(event)?.[1]?.trim() ?? null;
+}
+
+// Waiting stays: the ones a calendar change may move or cancel. A guest who
+// has checked in or out, or a booking someone cancelled here, is left alone.
+const OPEN = ["PENDING", "CONFIRMED"];
+
 export async function syncPropertyIcal(
   propertyId: string,
   airbnbIcalUrl: string
 ) {
   // Allowed calendar hosts and public addresses only (see lib/ical-url.ts).
-  const icsText = await fetchIcal(airbnbIcalUrl);
+  const raw = await fetchIcal(airbnbIcalUrl);
+  // Long lines are folded onto the next line, which starts with a space or tab.
+  const icsText = raw.replace(/\r?\n[ \t]/g, "");
+  // A sign-in page or error page must not read as "an empty calendar", or
+  // every imported stay would be cancelled below.
+  if (!/BEGIN:VCALENDAR/i.test(icsText)) throw new Error("That link didn't return a calendar.");
   const events = icsText.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || [];
 
+  // What this unit already imported, by calendar UID.
+  const existing = new Map<string, ImportedStay>();
+  for (const b of await readAll<ImportedStay>((a, z) =>
+    supabaseAdmin
+      .from("Booking")
+      .select("id, externalUid, checkIn, checkOut, status, notes")
+      .eq("propertyId", propertyId)
+      .not("externalUid", "is", null)
+      .order("id")
+      .range(a, z)
+  )) {
+    if (!existing.has(b.externalUid)) existing.set(b.externalUid, b);
+  }
+
   let imported = 0;
+  let updated = 0;
   let skipped = 0;
+  const seen = new Set<string>();
 
   for (const event of events) {
-    const uid = event.match(/UID:(.*)/)?.[1]?.trim();
-    const dtstart = event.match(/DTSTART[^:]*:(.*)/)?.[1]?.trim();
-    const dtend = event.match(/DTEND[^:]*:(.*)/)?.[1]?.trim();
-    const summary = event.match(/SUMMARY:(.*)/)?.[1]?.trim() || "Airbnb Guest";
+    const uid = prop(event, "UID");
+    const start = icalDay(prop(event, "DTSTART") ?? "");
+    const end = icalDay(prop(event, "DTEND") ?? "");
+    const summary = icalText(prop(event, "SUMMARY") ?? "") || "Airbnb Guest";
+    if (!uid || !start || !end) continue;
+    seen.add(uid);
 
-    if (!uid || !dtstart || !dtend) continue;
+    // Airbnb sends dates only. Hold the unit from the usual 2 PM check-in to
+    // the 11 AM checkout, Manila time.
+    const checkIn = manilaInstant(start, "2:00 PM");
+    const checkOut = manilaInstant(end, "11:00 AM");
+    if (!checkIn || !checkOut || checkOut <= checkIn) continue;
 
-    const isBlock =
-      summary.toLowerCase().includes("not available") ||
-      summary.toLowerCase().includes("blocked");
-
-    // Per unit: two units can import the same calendar, and .single()
-    // would miss a UID that is already there twice.
-    const { data: existing } = await supabaseAdmin
-      .from("Booking")
-      .select("id")
-      .eq("propertyId", propertyId)
-      .eq("externalUid", uid)
-      .limit(1)
-      .maybeSingle();
-
-    if (existing) {
+    const had = existing.get(uid);
+    if (had) {
+      // The guest changed their dates on the calendar site.
+      const moved = Date.parse(had.checkIn) !== Date.parse(checkIn) || Date.parse(had.checkOut) !== Date.parse(checkOut);
+      if (moved && OPEN.includes(had.status)) {
+        const { error } = await supabaseAdmin.from("Booking").update({ checkIn, checkOut }).eq("id", had.id);
+        if (!error) {
+          updated++;
+          continue;
+        }
+      }
       skipped++;
       continue;
     }
 
-    const parseIcalDate = (d: string) => {
-      const clean = d.replace(/T\d+Z?$/, "");
-      return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
-    };
-
-    // Airbnb sends dates only. Hold the unit from the usual 2 PM check-in to
-    // the 11 AM checkout, Manila time.
-    const checkIn = manilaInstant(parseIcalDate(dtstart), "2:00 PM");
-    const checkOut = manilaInstant(parseIcalDate(dtend), "11:00 AM");
-    if (!checkIn || !checkOut || checkOut <= checkIn) continue;
-
+    const lower = summary.toLowerCase();
+    const isBlock = lower.includes("not available") || lower.includes("blocked");
     const { error } = await supabaseAdmin.from("Booking").insert({
       propertyId,
       guestName: isBlock ? "Blocked" : summary,
@@ -75,7 +112,26 @@ export async function syncPropertyIcal(
     if (!error) imported++;
   }
 
-  return { imported, skipped, total: events.length };
+  // Stays that dropped off the calendar were cancelled there. Only ones that
+  // haven't started: calendars may leave out stays already under way or over.
+  const now = Date.now();
+  let cancelled = 0;
+  for (const b of existing.values()) {
+    if (seen.has(b.externalUid) || !OPEN.includes(b.status) || Date.parse(b.checkIn) <= now) continue;
+    const note = "Cancelled on the calendar site (no longer in its calendar).";
+    const { error } = await supabaseAdmin
+      .from("Booking")
+      .update({ status: "CANCELLED", notes: b.notes ? `${b.notes}\n${note}` : note })
+      .eq("id", b.id);
+    if (!error) cancelled++;
+  }
+
+  return { imported, updated, cancelled, skipped, total: events.length };
+}
+
+/** A sync error as a plain sentence, without the "Error: " prefix. */
+export function syncErrorMessage(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
 }
 
 export async function updateSyncStatus(

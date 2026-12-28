@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncPropertyIcal, updateSyncStatus } from "@/lib/icalSync";
+import { syncErrorMessage, syncPropertyIcal, updateSyncStatus } from "@/lib/icalSync";
 import { icalUrlProblem } from "@/lib/ical-url";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { getAccountOwnerId, getSession, isIcalEnabled } from "@/lib/server-session";
@@ -40,11 +40,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await syncPropertyIcal(propertyId, airbnbIcalUrl);
-    await updateSyncStatus(propertyId, "success");
-
-    return NextResponse.json({ success: true, ...result });
+    try {
+      const result = await syncPropertyIcal(propertyId, airbnbIcalUrl);
+      await updateSyncStatus(propertyId, "success");
+      return NextResponse.json({ success: true, ...result });
+    } catch (err) {
+      // The calendar site failed us (or its link did): say so on the unit too.
+      const message = syncErrorMessage(err);
+      await updateSyncStatus(propertyId, "error", message);
+      return NextResponse.json({ error: message }, { status: 502 });
+    }
   } catch (err) {
-    return NextResponse.json({ error: String(err) }, { status: 500 });
+    return NextResponse.json({ error: syncErrorMessage(err) }, { status: 500 });
   }
 }

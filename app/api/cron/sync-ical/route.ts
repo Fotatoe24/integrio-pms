@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   supabaseAdmin,
+  syncErrorMessage,
   syncPropertyIcal,
   updateSyncStatus,
 } from "@/lib/icalSync";
@@ -51,12 +52,9 @@ export async function GET(req: NextRequest) {
       await updateSyncStatus(property.id, "success");
       results.push({ propertyId: property.id, name: property.name, ...result });
     } catch (err) {
-      await updateSyncStatus(property.id, "error", String(err));
-      results.push({
-        propertyId: property.id,
-        name: property.name,
-        error: String(err),
-      });
+      const message = syncErrorMessage(err);
+      await updateSyncStatus(property.id, "error", message);
+      results.push({ propertyId: property.id, name: property.name, error: message });
     }
   }
 
