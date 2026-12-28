@@ -172,11 +172,25 @@ async function savePayments(bookingId: string, payments: { keep: PaymentIn[]; cl
   return null;
 }
 
+const nightCleaningLabel = (guestName: string, date: string) => `Night cleaning — ${guestName} (${date.slice(0, 10)})`;
+
+/** True when the account already has a night-cleaning expense under one of these labels. */
+async function hasNightCleaning(account: Account, labels: string[]) {
+  const { data } = await supabaseAdmin
+    .from("ExpenseNote")
+    .select("id")
+    .eq("owner_id", account.ownerId)
+    .eq("category", "cleaning")
+    .in("content", [...new Set(labels)])
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
 async function addNightCleaning(account: Account, guestName: string, date: string) {
   await supabaseAdmin.from("ExpenseNote").insert({
     owner_id: account.ownerId,
     created_by: account.userId,
-    content: `Night cleaning — ${guestName} (${date.slice(0, 10)})`,
+    content: nightCleaningLabel(guestName, date),
     category: "cleaning",
     amount: 300,
   });
@@ -256,13 +270,30 @@ export async function PATCH(req: NextRequest) {
   const conflict = await clash(row, current.id);
   if (conflict) return bad(conflict, 409);
 
+  const { data: before } = await supabaseAdmin
+    .from("Booking")
+    .select("guestName, checkIn")
+    .eq("id", current.id)
+    .maybeSingle();
   const { error } = await supabaseAdmin.from("Booking").update(row).eq("id", current.id);
   if (error) return saveFailed(error.message);
 
   const payErr = await savePayments(current.id, payments);
-  if (body.nightCleaning === true) await addNightCleaning(account, row.guestName, row.checkIn);
-  if (payErr) return NextResponse.json({ id: current.id, warning: `Booking saved, but a payment didn't: ${payErr}` });
-  return NextResponse.json({ id: current.id });
+  // Ticking night cleaning again on an edit must not charge a second ₱300: the
+  // expense isn't linked to the booking, so look for it under the booking's
+  // label from before the edit and after it.
+  let nightCleaning: "added" | "already" | undefined;
+  if (body.nightCleaning === true) {
+    const labels = [nightCleaningLabel(row.guestName, row.checkIn)];
+    if (before) labels.push(nightCleaningLabel(before.guestName, before.checkIn));
+    if (await hasNightCleaning(account, labels)) nightCleaning = "already";
+    else {
+      await addNightCleaning(account, row.guestName, row.checkIn);
+      nightCleaning = "added";
+    }
+  }
+  if (payErr) return NextResponse.json({ id: current.id, nightCleaning, warning: `Booking saved, but a payment didn't: ${payErr}` });
+  return NextResponse.json({ id: current.id, nightCleaning });
 }
 
 export async function DELETE(req: NextRequest) {

@@ -333,6 +333,8 @@ export function BookingForm({
         return;
       }
       if (json.warning) toast(json.warning, { tone: "error" });
+      else if (json.nightCleaning === "already")
+        toast(`Saved ${payload.guestName}'s booking. Night cleaning was already in Finances, so it wasn't added again.`);
       else toast(editingId ? `Saved ${payload.guestName}'s booking` : `Booked ${payload.guestName}`);
       setSaving(false);
       onSaved();
@@ -712,7 +714,11 @@ export function BookingForm({
             />
             <span>
               <span className="block text-sm font-semibold">Night cleaning</span>
-              <span className="block text-xs text-[var(--brand-text-muted)]">Adds a ₱300 cleaning expense to Finances after saving.</span>
+              <span className="block text-xs text-[var(--brand-text-muted)]">
+                {editingId
+                  ? "Adds a ₱300 cleaning expense to Finances after saving, unless this booking already has one."
+                  : "Adds a ₱300 cleaning expense to Finances after saving."}
+              </span>
             </span>
           </label>
         </section>
